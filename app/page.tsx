@@ -1,27 +1,29 @@
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import Hero from "@/components/sections/Hero";
-import TechMarquee from "@/components/sections/TechMarquee";
-import About from "@/components/sections/About";
-import Skills from "@/components/sections/Skills";
-import Projects from "@/components/sections/Projects";
-import Services from "@/components/sections/Services";
-import Testimonials from "@/components/sections/Testimonials";
-import Contact from "@/components/sections/Contact";
+import { Preloader } from "@/components/chrome";
+import { Hero } from "@/components/hero";
+import { Work } from "@/components/projects";
+import { About, Contact, Experience, Marquee, Services, Skills } from "@/components/sections";
+import { TransitionReady } from "@/components/transition";
+import { getGitHubPulse } from "@/lib/github";
 
-export default function Home() {
+// The GitHub panel refreshes hourly; everything else on the page is static.
+export const revalidate = 3600;
+
+export default async function Home() {
+  const github = await getGitHubPulse();
   return (
-    <main className="bg-[#0A0A0A] min-h-screen">
-      <Navbar />
-      <Hero />
-      <TechMarquee />
-      <About />
-      <Skills />
-      <Projects />
-      <Services />
-      <Testimonials />
-      <Contact />
-      <Footer />
-    </main>
+    <>
+      <TransitionReady />
+      <Preloader />
+      <main className="overflow-x-clip">
+        <Hero />
+        <About />
+        <Marquee />
+        <Work github={github} />
+        <Experience />
+        <Services />
+        <Skills />
+        <Contact />
+      </main>
+    </>
   );
 }

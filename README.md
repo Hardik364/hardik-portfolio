@@ -1,36 +1,169 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Hardik Bajaj — Portfolio
 
-## Getting Started
+Personal site and case studies. Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Motion · Lenis
+smooth scroll · light and dark themes.
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # production build
+npm start        # serve the production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Needs Node.js 20.9 or newer.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Edit the content
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Everything visitors read lives in two files, so you don't need to touch the components:
 
-## Learn More
+- **`lib/data.ts`**: name, intro, links, stats, experience, projects, services, skills and
+  education, plus two switches:
+  - `profile.booking`: paste a free [Cal.com](https://cal.com) link (for example
+    `https://cal.com/your-name/15min`) to show a **Book a call** button beside the contact form.
+    Leave it empty to hide the button.
+  - `githubActivity`: repositories listed in `hidden` never appear in the live GitHub panel;
+    `show: false` removes the panel.
+- **`lib/case-studies.ts`**: the case-study pages, `/work/openchat` and `/work/flexitout`.
 
-To learn more about Next.js, take a look at the following resources:
+In `public/`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Resume**: replace `public/Hardik_Bajaj_Resume.pdf` and keep the file name.
+- **Screenshots**: `public/projects/<name>-dark.png` and `<name>-light.png`, each a 1440×900
+  browser window captured at 1.5× (2160×1350). If a product has no light theme, set
+  `shot.themed: false` in `lib/case-studies.ts` and the dark files are used in both themes.
+- **Screen recordings**: see [Video loops](#video-loops).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy
 
-## Deploy on Vercel
+1. Push this folder to a GitHub repository.
+2. On [vercel.com](https://vercel.com), choose **Add New → Project** and import the repository.
+   No build settings are needed.
+3. Under **Settings → Environment Variables**, add `RESEND_API_KEY` and any optional variables
+   from the table below. Then use **Deployments → Redeploy**, because a variable only reaches
+   deployments made after it was added.
+4. Optional custom domain: add it under **Settings → Domains**, set `NEXT_PUBLIC_SITE_URL` to it
+   (for example `https://hardikbajaj.dev`) and redeploy.
+5. Put the URL on your resume, LinkedIn and GitHub profile.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable | Needed for | Notes |
+| --- | --- | --- |
+| `RESEND_API_KEY` | Contact form | From [resend.com](https://resend.com). Without it, the form asks visitors to email you directly. |
+| `CONTACT_TO_EMAIL` | Optional | Where messages go. Defaults to `profile.email`. |
+| `CONTACT_FROM_EMAIL` | Optional | The sender. Needs a domain verified in Resend. Defaults to `Portfolio <onboarding@resend.dev>`. |
+| `NEXT_PUBLIC_SITE_URL` | Optional | Your custom domain, used for link previews, `sitemap.xml` and `robots.txt`. Otherwise Vercel's production URL is used. |
+| `GITHUB_TOKEN` | Optional, recommended | Raises the GitHub panel's API limit. Needs no permissions. |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+To test locally, copy `.env.example` to `.env.local` and fill in what you need. `.env.local` is
+git-ignored. Never commit keys.
+
+## Contact form
+
+Messages arrive by email through [Resend](https://resend.com), which is free at this volume. Each
+email's reply-to is the visitor's address, so hitting Reply answers them directly. Until a key is
+set, the form still works for visitors: it tells them to email you and gives them a mail link.
+
+1. Sign up at resend.com with the same address as `profile.email` in `lib/data.ts`. Until you
+   verify a domain, Resend only delivers to the address you signed up with.
+2. Create an API key with sending access.
+3. Add it to Vercel as `RESEND_API_KEY` and redeploy.
+4. If you later buy a domain, verify it in Resend and set `CONTACT_FROM_EMAIL`, for example
+   `Hardik Bajaj <hello@yourdomain.com>`.
+
+Spam protection is built in:
+
+- a hidden honeypot field;
+- forms submitted less than 3 seconds after the page opened are dropped;
+- each visitor can send 5 messages every 10 minutes.
+
+## Live GitHub panel
+
+The **Live from GitHub** panel under Selected work shows your public repositories, recent pushes
+and languages. It is built on the server and refreshes at most once an hour.
+
+- **If GitHub fails during a refresh**, the last good version stays up.
+- **If GitHub fails during a build**, the saved copy in `lib/github-snapshot.json` is used.
+  `npm run snapshot` refreshes that copy; run it now and then.
+- **`GITHUB_TOKEN`** is worth adding on Vercel, because GitHub allows only 60 anonymous requests
+  an hour per IP address and Vercel's servers share addresses. Create a
+  [fine-grained token](https://github.com/settings/personal-access-tokens/new) with repository
+  access set to *Public repositories* and no permissions. If it expires, the site logs a warning
+  and carries on without it.
+
+## Video loops
+
+The project cards and case-study heroes play short, silent screen recordings over their
+screenshots:
+
+- a clip downloads only when it's on screen and pauses when it leaves;
+- clips are skipped for visitors who prefer reduced motion or use Data Saver;
+- the screenshot underneath always stays, so nothing is lost if a clip doesn't play.
+
+Clips live at `public/projects/<name>-<theme>.mp4`, matching the screenshots. OpenChat has
+`-light` and `-dark` clips. FlexItOut has no light theme, so it only has `-dark`.
+
+To make or replace a clip, record 12–20 seconds of the product in a 1440×900 window with any
+screen recorder, then run:
+
+```bash
+npm run clip -- "C:\path\to\recording.mp4" flexitout-dark --from 2 --to 18
+```
+
+The command:
+
+- trims to `--from`/`--to` (seconds, both optional);
+- fits the frame to 1440×900 at 30 fps and drops the audio;
+- cross-fades the end into the start, so the loop never jumps;
+- writes `public/projects/flexitout-dark.mp4`.
+
+Aim for under 1 MB; `--crf 27` gives a smaller file. It needs ffmpeg:
+`winget install Gyan.FFmpeg`, then open a new terminal.
+
+The current FlexItOut clip scrolls through the landing page. A recording of a real workout, with
+the webcam pose tracking counting reps, would show the product far better.
+
+## Extras
+
+- **Ctrl K / ⌘ K** opens a command menu to:
+  - jump to any section or case study;
+  - switch theme;
+  - copy your email;
+  - download the resume;
+  - open your links.
+- **Sound**: optional interface sounds, off by default and remembered per visitor. Switch them on
+  from the footer or the command menu.
+- **Theme** follows the visitor's system setting until they choose one.
+- **Voice orb**: the hero's WebGL orb reacts to the pointer and to clicks. On devices without a
+  capable GPU it falls back to a CSS version.
+- **Reduced motion** is respected throughout:
+  - the orb draws one still frame;
+  - video loops and text scrambles are skipped;
+  - reveals become simple fades.
+
+## Where things are
+
+| File | What it holds |
+| --- | --- |
+| `app/layout.tsx` | Fonts, SEO and link-preview metadata, site-wide chrome |
+| `app/page.tsx` | Home page; loads the GitHub panel's data (hourly) |
+| `app/work/[slug]/` | Case-study pages and their link-preview images |
+| `app/api/contact/route.ts` | Contact form endpoint: validation, spam limits, sending through Resend |
+| `app/globals.css` | Colour tokens for both themes, grain, theme-switch reveal, orb fallback |
+| `components/chrome.tsx` | Preloader, custom cursor, scroll progress, nav, theme toggle, interface sounds |
+| `components/command-menu.tsx` | The Ctrl K / ⌘ K command menu |
+| `components/hero.tsx` | Hero, rotating role, live IST clock |
+| `components/voice-orb.tsx` | The WebGL voice orb |
+| `components/signal-field.tsx` | The animated network behind the hero |
+| `components/projects.tsx` | Featured projects and the "more work" grid |
+| `components/github-pulse.tsx` | The Live from GitHub panel |
+| `components/case-study.tsx` | Case-study page layout |
+| `components/diagrams.tsx`, `code-block.tsx` | Architecture diagrams and code samples in the case studies |
+| `components/browser-frame.tsx` | Browser frame, theme-aware screenshots, video loops |
+| `components/transition.tsx` | Page transitions, including the card-to-case-study morph |
+| `components/sections.tsx` | About, marquee, experience, services, skills, education, contact, footer |
+| `components/contact-form.tsx` | Contact form |
+| `components/motion.tsx` | Reusable animations: text reveals, scramble text, magnetic buttons, counters |
+| `lib/github.ts` | GitHub fetch and fallback |
+| `lib/sound.ts` | Interface sounds (Web Audio, off by default) |
+| `scripts/` | `npm run clip` and `npm run snapshot` |

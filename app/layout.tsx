@@ -1,77 +1,70 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
+import { Cursor, Nav, ScrollProgress, SoundBridge } from "@/components/chrome";
+import { CommandMenu } from "@/components/command-menu";
+import { Providers } from "@/components/providers";
+import { siteUrl } from "@/lib/site";
+
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
+const instrument = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument",
+  display: "swap",
+});
+
+const title = "Hardik Bajaj — Full-stack engineer";
+const description =
+  "Full-stack engineer building real-time systems, AI voice agents and well-tested web products. Available for freelance and full-time roles.";
 
 export const metadata: Metadata = {
-  title: "Hardik Bajaj — Full-Stack Developer | Next.js, React, Node.js",
-  description:
-    "Full-Stack Developer from Sirhind, India. I build scalable web applications with React, Node.js, Next.js, PostgreSQL, and cloud deployment. Available for freelance projects and technical consulting.",
+  metadataBase: new URL(siteUrl),
+  title,
+  description,
   keywords: [
-    "Full-Stack Developer",
-    "React Developer",
-    "Node.js Developer",
-    "Next.js Developer",
-    "Web Developer",
-    "Software Engineer",
-    "PostgreSQL",
-    "TypeScript",
-    "Sirhind",
-    "India",
-    "Freelance Developer",
+    "Hardik Bajaj", "full-stack developer", "Next.js", "React", "Node.js", "WebRTC",
+    "real-time", "AI voice agent", "SDET", "Playwright", "freelance developer", "India",
   ],
-  authors: [{ name: "Hardik Bajaj", url: "https://hardik-portfolio-steel.vercel.app" }],
-  creator: "Hardik Bajaj",
-  publisher: "Hardik Bajaj",
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-snippet": -1,
-      "max-image-preview": "large",
-      "max-video-preview": -1,
-    },
-  },
-  openGraph: {
-    type: "website",
-    locale: "en_IN",
-    url: "https://hardik-portfolio-steel.vercel.app",
-    title: "Hardik Bajaj — Full-Stack Developer",
-    description:
-      "Full-Stack Developer from Sirhind, India. I build scalable web applications with React, Node.js, Next.js, and PostgreSQL.",
-    siteName: "Hardik Bajaj Portfolio",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Hardik Bajaj — Full-Stack Developer",
-    description: "Full-Stack Developer building web applications with modern tech stack",
-    creator: "@hardikbajaj364",
-  },
-  alternates: {
-    canonical: "https://hardik-portfolio-steel.vercel.app",
-  },
-  icons: {
-    icon: "/favicon.ico",
-  },
+  authors: [{ name: "Hardik Bajaj", url: "https://github.com/Hardik364" }],
+  openGraph: { title, description, type: "website", siteName: "Hardik Bajaj" },
+  twitter: { card: "summary_large_image", title, description },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f3f1ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0b" },
+  ],
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${geist.variable} ${geistMono.variable} ${instrument.variable}`}
+    >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-          rel="stylesheet"
+        {/* Skip the intro on repeat visits in this tab, before first paint. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "try{if(sessionStorage.getItem('hb-loaded'))document.documentElement.dataset.seen='1'}catch(e){}",
+          }}
         />
       </head>
-      <body className="antialiased bg-[#0A0A0A] text-[#F1F5F9]">
-        {children}
+      <body>
+        <Providers>
+          <Cursor />
+          <ScrollProgress />
+          <Nav />
+          <CommandMenu />
+          <SoundBridge />
+          {children}
+        </Providers>
+        <div className="grain" aria-hidden />
       </body>
     </html>
   );
