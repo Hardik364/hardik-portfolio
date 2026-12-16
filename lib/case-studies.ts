@@ -46,8 +46,9 @@ export const caseStudies: CaseStudy[] = [
     role: "Full-stack engineer — frontend, backend and deployment",
     context: "Personal product, live",
     live: "https://openchat-stell.vercel.app/signup",
+    code: "https://github.com/Hardik364/Vybe",
     shot: { name: "openchat", themed: true },
-    stack: ["Next.js 15", "Node.js", "Express", "Socket.IO", "WebRTC", "PostgreSQL", "Redis", "Web Push"],
+    stack: ["Next.js 16", "Node.js", "Express", "Socket.IO", "WebRTC", "PostgreSQL", "Redis", "Web Push"],
     summary:
       "OpenChat matches college students into one-to-one voice calls with people who get it, then keeps the conversation going with messages and community channels. I built it end to end — the Next.js app, the real-time server and the infrastructure underneath — and it supports 1,200+ concurrent users.",
     challenge:
@@ -148,7 +149,7 @@ socket.on("signal", async ({ description, candidate }) => {
 });`,
     },
     infra: [
-      { name: "Vercel", role: "Next.js 15 frontend" },
+      { name: "Vercel", role: "Next.js 16 frontend" },
       { name: "Render", role: "Express + Socket.IO server, supervised by PM2" },
       { name: "Neon", role: "Serverless PostgreSQL" },
       { name: "Upstash", role: "Serverless Redis — sessions and rate limits" },

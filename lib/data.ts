@@ -99,8 +99,9 @@ export const featured: Project[] = [
     description:
       "A real-time platform where students match into encrypted voice calls, message each other and talk in community forums. Socket.IO handles matching and signaling, WebRTC Perfect Negotiation keeps calls connected, and Redis manages sessions and rate limits.",
     period: "2026",
-    stack: ["Next.js 15", "Node.js", "Express", "PostgreSQL", "Redis", "Socket.IO", "WebRTC"],
+    stack: ["Next.js 16", "Node.js", "Express", "PostgreSQL", "Redis", "Socket.IO", "WebRTC"],
     live: "https://openchat-stell.vercel.app/signup",
+    code: "https://github.com/Hardik364/Vybe",
     image: "openchat",
     metrics: [
       { k: "1,200+", v: "concurrent users" },

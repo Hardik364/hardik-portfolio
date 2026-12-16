@@ -17,7 +17,7 @@ export const OPENCHAT_DIAGRAM: DiagramSpec = {
   nodes: [
     { id: "a", x: 30, y: 40, w: 200, h: 70, title: "Student A", sub: "browser" },
     { id: "b", x: 570, y: 40, w: 200, h: 70, title: "Student B", sub: "browser" },
-    { id: "web", x: 300, y: 170, w: 200, h: 70, title: "Next.js 15 app", sub: "Vercel" },
+    { id: "web", x: 300, y: 170, w: 200, h: 70, title: "Next.js 16 app", sub: "Vercel" },
     { id: "api", x: 280, y: 300, w: 240, h: 70, title: "Express + Socket.IO", sub: "Render · PM2" },
     { id: "redis", x: 40, y: 420, w: 240, h: 70, title: "Redis", sub: "Upstash · sessions, rate limits" },
     { id: "pg", x: 520, y: 420, w: 240, h: 70, title: "PostgreSQL", sub: "Neon · accounts, channels" },
@@ -65,7 +65,7 @@ export const OPENCHAT_DIAGRAM_TALL: DiagramSpec = {
   nodes: [
     { id: "a", x: 6, y: 10, w: 150, h: 58, title: "Student A", sub: "browser" },
     { id: "b", x: 244, y: 10, w: 150, h: 58, title: "Student B", sub: "browser" },
-    { id: "web", x: 105, y: 128, w: 190, h: 58, title: "Next.js 15 app", sub: "Vercel" },
+    { id: "web", x: 105, y: 128, w: 190, h: 58, title: "Next.js 16 app", sub: "Vercel" },
     { id: "api", x: 85, y: 246, w: 230, h: 58, title: "Express + Socket.IO", sub: "Render · PM2" },
     { id: "redis", x: 6, y: 380, w: 180, h: 58, title: "Redis", sub: "Upstash · sessions" },
     { id: "pg", x: 214, y: 380, w: 180, h: 58, title: "PostgreSQL", sub: "Neon · accounts" },
