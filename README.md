@@ -101,7 +101,8 @@ screenshots:
 - the screenshot underneath always stays, so nothing is lost if a clip doesn't play.
 
 Clips live at `public/projects/<name>-<theme>.mp4`, matching the screenshots. OpenChat has
-`-light` and `-dark` clips. FlexItOut has no light theme, so it only has `-dark`.
+`-light` and `-dark` clips. FlexItOut is shown in its dark theme in both portfolio themes
+(`shot.themed: false`), so it only has `-dark`.
 
 To make or replace a clip, record 12–20 seconds of the product in a 1440×900 window with any
 screen recorder, then run:
