@@ -5,7 +5,7 @@
  * the first person, then walks them through the portfolio: a full tour, or one topic at a time from
  * the buttons, a typed question or, where the browser supports it, a spoken one. Each answer scrolls to its section. Answers always show
  * as text too, and the voice can be muted. The script is in lib/voice-guide.ts, the voice in
- * lib/speech.ts. When the site has a Gemini key (`ai`), typed and spoken questions go to the AI
+ * lib/speech.ts: a natural Azure voice when the site has one (`voice`), else the browser's own. When the site has a Gemini key (`ai`), typed and spoken questions go to the AI
  * at /api/guide instead, and the script answers whenever the AI can't.
  */
 
@@ -14,8 +14,20 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { play } from "@/lib/sound";
-import { canSpeak, guideSignal, primeSpeech, speak, stopSpeech } from "@/lib/speech";
-import { answer, greeting, spoken, TOPICS, tourEnd, tourSteps, welcomeBack, type GuideLink, type Reply, type Section } from "@/lib/voice-guide";
+import { canSpeak, guideSignal, primeSpeech, setNaturalVoice, speak, stopSpeech } from "@/lib/speech";
+import {
+  answer,
+  greeting,
+  spoken,
+  TOPICS,
+  tourEnd,
+  tourSteps,
+  welcomeBack,
+  withLead,
+  type GuideLink,
+  type Reply,
+  type Section,
+} from "@/lib/voice-guide";
 import { useGoTo } from "./actions";
 import { ArrowUp, ArrowUpRight, Close, Mic, Volume, VolumeOff } from "./icons";
 import { EASE } from "./motion";
@@ -146,7 +158,8 @@ const isTopic = (q: string) => {
   return TOPICS.some((t) => s === t.ask || s === t.label.toLowerCase());
 };
 
-export function VoiceGuide({ ai }: { ai: boolean }) {
+/** `ai`: typed and spoken questions go to the AI. `voice`: the natural voice's name, if the site has one. */
+export function VoiceGuide({ ai, voice }: { ai: boolean; voice: string | null }) {
   const open = useOpen();
   const openCount = useOpens();
   const [mounted, setMounted] = useState(false);
@@ -182,6 +195,10 @@ export function VoiceGuide({ ai }: { ai: boolean }) {
   });
 
   useEffect(() => {
+    setNaturalVoice(voice);
+  }, [voice]);
+
+  useEffect(() => {
     setMounted(true);
     const on = voicePref();
     voiceOnRef.current = on;
@@ -207,7 +224,7 @@ export function VoiceGuide({ ai }: { ai: boolean }) {
     if (!voiceOnRef.current || !voiceOkRef.current) return "silent";
     const id = ++talkId.current;
     setBusy(true);
-    const result = await speak(spoken(reply));
+    const result = await speak(spoken(reply), reply.sigs);
     if (id === talkId.current) setBusy(false);
     if (result === "failed") {
       voiceOkRef.current = false;
@@ -221,7 +238,7 @@ export function VoiceGuide({ ai }: { ai: boolean }) {
   /** Shows a reply, scrolls to its section and speaks it. */
   function respond(reply: Reply, lead?: string) {
     if (reply.section) goToRef.current(reply.section);
-    const said = lead ? { ...reply, text: `${lead} ${reply.text}`, speech: reply.speech && `${lead} ${reply.speech}` } : reply;
+    const said = withLead(reply, lead);
     push({ from: "guide", text: said.text, links: said.links });
     return talk(said);
   }
@@ -293,12 +310,13 @@ export function VoiceGuide({ ai }: { ai: boolean }) {
         body: JSON.stringify({ question: q, history: history.current.slice(0, -1).slice(-6) }),
         signal: AbortSignal.timeout(22_000),
       });
-      const data = (await res.json().catch(() => null)) as { answer?: unknown; section?: unknown } | null;
+      const data = (await res.json().catch(() => null)) as { answer?: unknown; section?: unknown; sigs?: unknown } | null;
       if (res.ok && typeof data?.answer === "string" && data.answer.trim()) {
         reply = {
           text: data.answer.trim(),
           section: typeof data.section === "string" ? SECTION_IDS[data.section] : undefined,
           links: fallback.links,
+          sigs: Array.isArray(data.sigs) && data.sigs.every((x) => typeof x === "string") ? data.sigs : undefined,
         };
       }
     } catch {

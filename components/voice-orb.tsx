@@ -297,8 +297,9 @@ export function VoiceOrb({ show, className }: { show: boolean; className?: strin
         }
       }
 
-      // A voice: phrases of quick syllables, then pauses. While the guide is open, its real
-      // voice sets the phrases, and each spoken word (where the browser reports them) is a syllable.
+      // A voice: phrases of quick syllables, then pauses. While the guide is open, its real voice
+      // sets the phrases: a recording's loudness drives the orb directly, and otherwise each word
+      // the browser reports speaking is a syllable.
       if (guideSignal.active) {
         voice.talking = guideSignal.speaking;
         voice.left = 1;
@@ -314,7 +315,9 @@ export function VoiceOrb({ show, className }: { show: boolean; className?: strin
           voice.left = voice.talking ? rand(1.6, 3.4) : rand(1.4, 3.2);
         }
       }
-      if (voice.talking) {
+      const heard = voice.talking ? guideSignal.loudness?.() : undefined;
+      if (heard !== undefined) voice.level = 0.1 + heard * 0.9;
+      else if (voice.talking) {
         voice.syllable -= dt;
         if (voice.syllable <= 0) {
           voice.level = Math.random() < 0.18 ? 0.12 : rand(0.3, 0.95);
