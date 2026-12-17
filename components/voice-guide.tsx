@@ -1,9 +1,9 @@
 "use client";
 
 /*
- * The voice guide. Tap the hero orb and it greets the visitor out loud, then walks them through
- * the portfolio: a full tour, or one topic at a time from the buttons, a typed question or, where
- * the browser supports it, a spoken one. Each answer scrolls to its section. Answers always show
+ * The voice guide. Tap the hero orb and a voice version of Hardik greets the visitor out loud, in
+ * the first person, then walks them through the portfolio: a full tour, or one topic at a time from
+ * the buttons, a typed question or, where the browser supports it, a spoken one. Each answer scrolls to its section. Answers always show
  * as text too, and the voice can be muted. The script is in lib/voice-guide.ts, the voice in
  * lib/speech.ts. When the site has a Gemini key (`ai`), typed and spoken questions go to the AI
  * at /api/guide instead, and the script answers whenever the AI can't.
@@ -390,7 +390,7 @@ export function VoiceGuide({ ai }: { ai: boolean }) {
       greetedFor.current = openCount;
       returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       play("open");
-      void respond(openCount === 1 ? greeting : welcomeBack);
+      void respond(openCount === 1 ? greeting(ai) : welcomeBack);
     } else if (!open && wasOpen.current) {
       endTour();
       stopSpeech();
@@ -469,7 +469,7 @@ export function VoiceGuide({ ai }: { ai: boolean }) {
             <span className="guide-orb h-9 w-9 shrink-0 rounded-full" data-speaking={busy ? "true" : undefined} aria-hidden />
             <div className="min-w-0 flex-1">
               <h2 id={titleId} className="text-sm font-medium leading-tight">
-                Voice guide
+                Hardik <span className="font-normal text-muted">· {ai ? "AI voice" : "voice guide"}</span>
               </h2>
               <p className="mt-1 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
                 {(busy || listening) && (
@@ -559,7 +559,7 @@ export function VoiceGuide({ ai }: { ai: boolean }) {
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder={listening ? "Listening…" : ai ? "Ask anything about his work…" : "Ask about his work, skills…"}
+              placeholder={listening ? "Listening…" : ai ? "Ask me anything about my work…" : "Ask about my work, skills…"}
               aria-label="Ask the guide a question"
               enterKeyHint="send"
               className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none placeholder:text-muted"
@@ -590,8 +590,8 @@ export function VoiceGuide({ ai }: { ai: boolean }) {
           </form>
           {ai && (
             <p className="px-4 pb-2.5 text-[10.5px] leading-snug text-muted">
-              Typed and spoken questions go to Google&apos;s Gemini AI, which can make mistakes. Please
-              don&apos;t share personal details.
+              An AI (Google&apos;s Gemini) answers typed and spoken questions as me, so it can get things
+              wrong. Please don&apos;t share personal details.
             </p>
           )}
         </motion.div>

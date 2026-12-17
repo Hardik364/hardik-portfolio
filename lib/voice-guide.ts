@@ -1,6 +1,7 @@
 /*
  * The voice guide's script (components/voice-guide.tsx): what it says about each part of the
- * portfolio, and how it reads a typed or spoken question. Every fact comes from lib/data.ts. The
+ * portfolio, and how it reads a typed or spoken question. It speaks as Hardik, in the first person,
+ * and its greeting says it's a voice version of him. Every fact comes from lib/data.ts. The
  * hand-written phrasing below (ROLE_NOTES, the about line) paraphrases it, so edit them together.
  */
 import { education, experience, featured, marquee, moreWork, profile, services, skills, type Project, type Role, type Work } from "./data";
@@ -86,21 +87,22 @@ export const spoken = (reply: Reply) => forSpeech(reply.speech ?? reply.text);
 
 /* ───────────────────────── replies ───────────────────────── */
 
-export const greeting: Reply = {
-  text: "Hi! I'm Hardik's voice guide. I can take you on a quick tour of his work, or tell you about his experience, projects and skills, or how to reach him. Where would you like to start?",
-};
+/** The first hello. It says straight away that this is a voice (or AI) version of Hardik, not him live. */
+export const greeting = (ai: boolean): Reply => ({
+  text: `Hi, I'm ${profile.first}! Well, ${ai ? "an AI" : "a voice"} version of me that lives on this site. I can give you a quick tour of my work, or tell you about my experience, projects and skills, or how to reach me. Where would you like to start?`,
+});
 
 export const welcomeBack: Reply = { text: "Welcome back! What would you like to know?" };
 
 const help: Reply = {
-  text: "I'm a simple guide, so I may not know that one. I can tell you about his experience, his projects or his skills, or how to reach him. Pick a topic below.",
+  text: "That's not something I can answer here. I can tell you about my experience, my projects or my skills, or how to reach me. Pick a topic below.",
 };
 
 const whoAmI: Reply = {
-  text: "I'm a voice guide built into Hardik's portfolio. Everything I say comes from his resume, and I can walk you through it section by section.",
+  text: `I'm a voice version of ${profile.first}, built into this portfolio. Everything I say comes from my resume, and I can walk you through it section by section. To reach the real me, use the contact form.`,
 };
 
-/** How the guide sums up each role, keyed by company. A role without a note is read from its data. */
+/** How the guide sums up each role, keyed by company ("where I …"). A role without a note is read from its data. */
 const ROLE_NOTES: Record<string, { as: string; did: string }> = {
   Marklinea: {
     as: "Founder's Intern",
@@ -117,10 +119,10 @@ const ongoing = (r: Role) => /present|now/i.test(r.period);
 function roleLine(r: Role, i: number) {
   const note = ROLE_NOTES[r.company] ?? { as: r.title, did: `worked on ${lowerFirst(r.blurb.replace(/\.$/, ""))}` };
   const lead = i === 0 ? (ongoing(r) ? "Right now" : "Most recently") : "Before that";
-  const verb = ongoing(r) ? "is" : "was";
+  const was = ongoing(r) ? "I'm" : "I was";
   return {
-    text: `${lead}, he ${verb} ${note.as} at ${r.company} (${r.period}), where he ${note.did}.`,
-    speech: `${lead}, he ${verb} ${note.as} at ${r.company}, ${spokenPeriod(r.period)}, where he ${note.did}.`,
+    text: `${lead}, ${was} ${note.as} at ${r.company} (${r.period}), where I ${note.did}.`,
+    speech: `${lead}, ${was} ${note.as} at ${r.company}, ${spokenPeriod(r.period)}, where I ${note.did}.`,
   };
 }
 
@@ -135,10 +137,11 @@ function experienceReply(): Reply {
 
 function roleReply(r: Role): Reply {
   const as = ROLE_NOTES[r.company]?.as ?? r.title;
-  const did = r.points.slice(0, 3).map((p) => `He ${lowerFirst(p)}`).join(" ");
+  const did = r.points.slice(0, 3).map((p) => `I ${lowerFirst(p)}`).join(" ");
+  const was = ongoing(r) ? "I'm" : "I was";
   return {
-    text: `At ${r.company} (${r.period}) he was ${as}. ${did}`,
-    speech: `At ${r.company}, ${spokenPeriod(r.period)}, he was ${as}. ${did}`,
+    text: `At ${r.company} (${r.period}) ${was} ${as}. ${did}`,
+    speech: `At ${r.company}, ${spokenPeriod(r.period)}, ${was} ${as}. ${did}`,
     section: "#experience",
     links: [{ label: r.domain, href: r.url, external: true }],
   };
@@ -147,7 +150,7 @@ function roleReply(r: Role): Reply {
 function workReply(): Reply {
   const [a, b] = featured;
   return {
-    text: `His two featured projects are ${a.name}, ${lowerFirst(a.tagline)}, and ${b.name}, ${lowerFirst(b.tagline)}. Beyond those, there's ${list(moreWork.map((w) => w.name))}. Ask me about any of them.`,
+    text: `My two featured projects are ${a.name}, ${lowerFirst(a.tagline)}, and ${b.name}, ${lowerFirst(b.tagline)}. Beyond those, there's ${list(moreWork.map((w) => w.name))}. Ask me about any of them.`,
     section: "#work",
   };
 }
@@ -175,7 +178,7 @@ const group = (name: string) => skills.find((s) => s.group === name)?.items ?? [
 
 function skillsReply(): Reply {
   return {
-    text: `He codes in ${list(group("Languages").slice(0, 4))}. On the front end he works with ${list(group("Frontend"))}; on the back end, ${list(group("Backend"))}, with ${list(group("Data"))} for data. For AI he uses ${list(group("AI / ML"))}, and he tests with ${list(group("Testing").slice(0, 2))}.`,
+    text: `I code in ${list(group("Languages").slice(0, 4))}. On the front end I work with ${list(group("Frontend"))}; on the back end, ${list(group("Backend"))}, with ${list(group("Data"))} for data. For AI I use ${list(group("AI / ML"))}, and I test with ${list(group("Testing").slice(0, 2))}.`,
     section: "#skills",
   };
 }
@@ -183,21 +186,21 @@ function skillsReply(): Reply {
 function aboutReply(): Reply {
   const [uni, exchange] = education;
   return {
-    text: `${profile.name} is a ${profile.role.toLowerCase()} from ${profile.location}. He builds production web apps end to end, from real-time voice and chat to APIs, auth and cloud deploys, and he tests them like someone is trying to break them. He studied at ${uni.school}${exchange ? `, with a semester exchange at ${exchange.school}` : ""}.`,
+    text: `I'm ${profile.name}, a ${profile.role.toLowerCase()} from ${profile.location}. I build production web apps end to end, from real-time voice and chat to APIs, auth and cloud deploys, and I test them like someone is trying to break them. I studied at ${uni.school}${exchange ? `, with a semester exchange at ${exchange.school}` : ""}.`,
     section: "#about",
   };
 }
 
 function servicesReply(): Reply {
   return {
-    text: `He's open to freelance projects and full-time roles, and can help with ${list(services.map((s) => lowerFirst(s.title)))}. The contact form is the quickest way to start.`,
+    text: `I'm open to freelance projects and full-time roles, and I can help with ${list(services.map((s) => lowerFirst(s.title)))}. The contact form is the quickest way to start.`,
     section: "#services",
   };
 }
 
 function contactReply(): Reply {
   const text = (email: string) =>
-    `The quickest way is the contact form at the bottom of this page. It goes straight to his inbox. You can also email him at ${email}, or find him on LinkedIn and GitHub.`;
+    `The quickest way is the contact form at the bottom of this page. It comes straight to my inbox. You can also email me at ${email}, or find me on LinkedIn and GitHub.`;
   return {
     text: text(profile.email),
     speech: text(spokenEmail(profile.email)),
@@ -212,7 +215,7 @@ function contactReply(): Reply {
 
 function resumeReply(): Reply {
   return {
-    text: "Here's his resume. It opens as a PDF in a new tab.",
+    text: "Here's my resume. It opens as a PDF in a new tab.",
     links: [{ label: "Open resume", href: profile.resume, external: true }],
   };
 }
@@ -222,11 +225,11 @@ function resumeReply(): Reply {
 /** The full tour follows the page from top to bottom, so it only ever scrolls down. */
 export function tourSteps(): { lead: string; reply: Reply }[] {
   return [
-    { lead: "Let's start with who he is.", reply: aboutReply() },
-    { lead: "Here's what he has built.", reply: workReply() },
-    { lead: "Now, his experience.", reply: experienceReply() },
-    { lead: "Here's his toolkit.", reply: skillsReply() },
-    { lead: "And finally, how to reach him.", reply: contactReply() },
+    { lead: "Let's start with who I am.", reply: aboutReply() },
+    { lead: "Here's what I've built.", reply: workReply() },
+    { lead: "Now, my experience.", reply: experienceReply() },
+    { lead: "Here's my toolkit.", reply: skillsReply() },
+    { lead: "And finally, how to reach me.", reply: contactReply() },
   ];
 }
 
@@ -256,7 +259,7 @@ const TECH_ALIASES: Record<string, string[]> = {
   CSS3: ["css"],
 };
 
-/** Too generic to answer "yes, he knows it" about. */
+/** Too generic to answer "yes, I know it" about. */
 const NOT_TECH = new Set(["testing", "queues", "agile", "regression", "apitesting", "ci", "voiceai", "ttsstt", "qasdet"]);
 
 const techs: Tech[] = (() => {
@@ -288,9 +291,9 @@ function techReply(found: Tech[]): Reply {
     const roles = experience.filter((r) => [...r.tags, ...r.points].some((s) => mentions(s, t))).map((r) => r.company);
     const projects = [...featured, ...moreWork].filter((p) => p.stack.some((s) => mentions(s, t))).map((p) => p.name);
     const where = [roles.length ? `at ${list(roles)}` : "", projects.length ? `in ${list(projects)}` : ""].filter(Boolean);
-    if (where.length) return `Yes, ${t.name} is part of his toolkit. He has used it ${where.join(" and ")}.`;
+    if (where.length) return `Yes, ${t.name} is part of my toolkit. I've used it ${where.join(" and ")}.`;
     const home = skills.find((s) => s.items.some((i) => squash(i) === squash(t.name)));
-    return `Yes, ${t.name} is part of his toolkit${home ? `, under ${home.group}` : ""}.`;
+    return `Yes, ${t.name} is part of my toolkit${home ? `, under ${home.group}` : ""}.`;
   });
   return { text: lines.join(" "), section: "#skills" };
 }
@@ -328,7 +331,12 @@ export function answer(input: string): Intent {
 
   if (has(/\b(stop|quiet|shut up|pause|silence|enough)\b/)) return { kind: "stop" };
   if (has(/\b(tour|walk me|walk through|show me around|everything|overview|guide me)\b/)) return { kind: "tour" };
-  if (has(/\b(who|what) are you\b/)) return reply(whoAmI);
+  // "Who are you?" gets the about answer; these ask what's talking.
+  // "AI" only at the end: "are you an AI engineer?" is about skills.
+  const asksWhat = /\b(are you|is this|am i (talking|speaking) (to|with)) (really |actually )?((the |a )?real|(a )?human|a person|a (ro)?bot|a chatbot|a recording|hardik|(an? )?ai( bot| chatbot| assistant| voice| version)? $)/;
+  if (has(/\bwhat are you\b|\breal hardik\b/) || has(asksWhat)) {
+    return reply(whoAmI);
+  }
   if (has(/\b(resume|cv|pdf|download)\b/)) return reply(resumeReply());
 
   const role = experience.find((r) => [squash(r.company), ...(COMPANY_ALIASES[r.company] ?? [])].some((k) => g.has(k)));
@@ -346,24 +354,24 @@ export function answer(input: string): Intent {
   const found = hits.filter((h) => !hits.some((o) => o !== h && o.key.length > h.key.length && o.key.includes(h.key))).map((h) => h.t);
   if (found.length) return reply(techReply(found));
 
-  if (has(/\b(contact|e ?mail|mail|reach|touch|linkedin|github|phone|number|connect|socials?)\b|\b(leave|send) (him )?a message\b|\bmessage him\b/)) {
+  if (has(/\b(contact|e ?mail|mail|reach|touch|linkedin|github|phone|number|connect|socials?)\b|\b(leave|send) ((him|you) )?a message\b|\bmessage (him|you)\b/)) {
     return reply(contactReply());
   }
   if (has(/\b(hire|hiring|freelance|freelancer|available|availability|services?|rates?|budget|pricing|cost|full time|full.time|open to)\b/)) {
     return reply(servicesReply());
   }
-  if (has(/\b(experience|worked|work history|jobs?|career|intern|internships?|compan(y|ies)|employ\w*|previous|roles?)\b|\bwhere (did|does|has) he work|\bworks? (at|for)\b/)) {
+  if (has(/\b(experience|worked|work history|jobs?|career|intern|internships?|compan(y|ies)|employ\w*|previous|roles?)\b|\bwhere (did|does|do|has|have) (he|you) work|\bworks? (at|for)\b/)) {
     return reply(experienceReply());
   }
   if (has(/\b(projects?|built|build|made|portfolio|apps?|products?|showcase|case stud(y|ies)|work)\b/)) return reply(workReply());
   if (has(/\b(skills?|stack|tech|technolog\w*|tools?|toolkit|languages?|frameworks?|know|good at|expert\w*|strengths?)\b/)) {
     return reply(skillsReply());
   }
-  if (has(/\bwhat (does|did) he do\b|\b(about|who|introduce|introduction|himself|background|bio|summary|education|stud(y|ied|ies)|universit\w*|college|degree|school|graduat\w*|from|hardik|bajaj)\b/)) {
+  if (has(/\bwhat (does|did|do) (he|you) do\b|\b(about|who|introduce|introduction|himself|yourself|background|bio|summary|education|stud(y|ied|ies)|universit\w*|college|degree|school|graduat\w*|from|hardik|bajaj)\b/)) {
     return reply(aboutReply());
   }
   if (has(/^ (hi+|hello|hey|hiya|yo|namaste|hola|good (morning|afternoon|evening))\b/)) {
-    return reply({ text: "Hi there! Ask me about his work, or pick a topic below." });
+    return reply({ text: "Hi there! Ask me about my work, or pick a topic below." });
   }
   if (has(/\b(thanks|thank you|thx|cool|great|awesome|nice|perfect|ok|okay)\b/)) {
     return reply({ text: "You're welcome! Anything else you'd like to know?" });
@@ -377,7 +385,7 @@ export const TOPICS = [
   { label: "Experience", ask: "experience" },
   { label: "Projects", ask: "projects" },
   { label: "Skills", ask: "skills" },
-  { label: "About him", ask: "about" },
+  { label: "About me", ask: "about" },
   { label: "Contact", ask: "contact" },
   { label: "Resume", ask: "resume" },
 ] as const;

@@ -1,6 +1,7 @@
 /*
  * The voice guide's voice: the browser's own speech synthesis. It is free and needs no API keys.
- * Voices differ by browser and system, so the best English one available is picked.
+ * Voices differ by browser and system, so the best English one available is picked. The guide
+ * speaks as Hardik, so male voices come first, Indian English ones ahead of the rest.
  *
  * Long text is spoken a sentence at a time, because Chrome cuts off an utterance after about
  * 15 seconds. Each speak() supersedes the one before it, and stopSpeech() ends whichever is running.
@@ -29,15 +30,22 @@ const live = new Set<SpeechSynthesisUtterance>();
 
 const NOVELTY = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|junior|ralph|fred|kathy/i;
 
+// Browsers don't say which voices are male, so their names decide (Edge, Chrome, Windows, Apple).
+const MALE =
+  /\b(male|guy|andrew|brian|christopher|eric|roger|steffan|davis|tony|jason|prabhat|ravi|david|mark|george|ryan|thomas|william|liam|connor|mitchell|luke|wayne|james|daniel|alex|aaron|arthur|rishi|gordon|lee|oliver)\b/i;
+const FEMALE =
+  /\b(female|aria|jenny|ava|emma|ana|michelle|libby|maisie|sonia|natasha|neerja|heera|clara|emily|molly|leah|luna|rosa|zira|hazel|susan|samantha|karen|moira|tessa|veena|fiona|victoria|serena|allison|nicky|kate|catherine|ellie|isla|martha)\b|^google us english/i;
+
 function score(v: SpeechSynthesisVoice) {
   const lang = v.lang.toLowerCase().replace("_", "-");
   if (!lang.startsWith("en")) return -1;
   let s = 0;
   if (/natural|neural|premium|enhanced/i.test(v.name)) s += 50;
   if (/^google/i.test(v.name)) s += 30;
-  if (/\b(aria|jenny|ava|emma|andrew|brian|guy|samantha|daniel|karen|moira|serena|arthur|rishi)\b/i.test(v.name)) s += 15;
-  if (lang === "en-us" || lang === "en-gb") s += 10;
-  else if (lang === "en-in") s += 8;
+  if (MALE.test(v.name)) s += 25;
+  else if (FEMALE.test(v.name)) s -= 25;
+  if (lang === "en-in") s += 12;
+  else if (lang === "en-us" || lang === "en-gb") s += 10;
   if (v.default) s += 3;
   if (NOVELTY.test(v.name)) s -= 40;
   return s;

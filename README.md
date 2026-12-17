@@ -82,9 +82,11 @@ Spam protection is built in:
 ## Voice guide AI
 
 With `GEMINI_API_KEY` set, the voice guide sends typed and spoken questions to Google's Gemini AI,
-so it can answer questions the script can't ("Has he led a team?", "What did he test at
-Sprouts.ai?"). The AI only sees what the site says about you, from `lib/guide-facts.ts`, and is
-told not to guess beyond it. The tour and the topic buttons still use the script.
+so it can answer questions the script can't ("Have you led a team?", "What did you test at
+Sprouts.ai?"). It answers as you, in the first person. The AI only sees what the site says about
+you, from `lib/guide-facts.ts`, and is told not to guess beyond it, not to agree to anything on
+your behalf (interviews, rates, start dates) and to say it's an AI if asked. The tour and the
+topic buttons still use the script.
 
 1. Open [aistudio.google.com/apikey](https://aistudio.google.com/apikey), sign in with a Google
    account and choose **Create API key**. Leave billing off: then the free tier can never charge
@@ -162,9 +164,13 @@ the webcam pose tracking counting reps, would show the product far better.
   them through the site. It offers a full tour, topic buttons (experience, projects, skills,
   about, contact, resume), typed questions and, in Chrome, Edge and Safari, spoken ones. Each
   answer scrolls to its section, and the orb talks while the guide speaks.
+  - It speaks as you, in the first person ("I built…"). Its greeting says it's a voice version
+    of you (an AI version when the AI is on), and the chat box is titled "Hardik · AI voice" or
+    "Hardik · voice guide", so visitors know they aren't talking to you live.
   - It uses the browser's built-in speech, so it's free and needs no API keys. Voices vary by
-    browser; where none works, it answers in text only. Visitors can mute it, and the choice is
-    remembered.
+    browser: it picks a male English voice where it can find one, Indian English first (Edge has
+    a natural-sounding one). Where no voice works, it answers in text only. Visitors can mute
+    it, and the choice is remembered.
   - The tour and the topic buttons follow a script, `lib/voice-guide.ts`, built from
     `lib/data.ts`. When the resume changes, check the hand-written lines there (`ROLE_NOTES` and
     the about line).
