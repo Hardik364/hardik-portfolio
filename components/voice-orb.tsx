@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { guideSignal } from "@/lib/speech";
 
 /*
  * A living "voice agent" orb, drawn by one fragment shader on a single quad: a sphere whose
  * edge ripples with simplex noise, lit from a light that follows the pointer, with a rim glow
  * and faint sound rings. It "talks" in syllable-like bursts, leans toward the pointer and
- * pulses when clicked. It only renders while on screen and the tab is visible; with reduced
- * motion it draws one still frame, and without WebGL a CSS orb stands in.
+ * pulses when clicked. While the voice guide (components/voice-guide.tsx) is open, it talks
+ * only while the guide speaks and rests in between. It only renders while on screen and the
+ * tab is visible; with reduced motion it draws one still frame, and without WebGL a CSS orb
+ * stands in.
  */
 
 const VERT = `
@@ -256,6 +259,7 @@ export function VoiceOrb({ show, className }: { show: boolean; className?: strin
     let introStart = -1;
     const pointer = { x: 0, y: 0, tx: 0, ty: 0, near: 0, tnear: 0 };
     const voice = { talking: false, left: 1.4, syllable: 0, level: 0.05 };
+    let lastWord = 0;
 
     const draw = () => {
       gl.uniform1f(uTime, phase);
@@ -293,11 +297,22 @@ export function VoiceOrb({ show, className }: { show: boolean; className?: strin
         }
       }
 
-      // A voice: phrases of quick syllables, then pauses.
-      voice.left -= dt;
-      if (voice.left <= 0) {
-        voice.talking = !voice.talking;
-        voice.left = voice.talking ? rand(1.6, 3.4) : rand(1.4, 3.2);
+      // A voice: phrases of quick syllables, then pauses. While the guide is open, its real
+      // voice sets the phrases, and each spoken word (where the browser reports them) is a syllable.
+      if (guideSignal.active) {
+        voice.talking = guideSignal.speaking;
+        voice.left = 1;
+        if (guideSignal.word !== lastWord) {
+          lastWord = guideSignal.word;
+          voice.level = rand(0.7, 1);
+          voice.syllable = rand(0.1, 0.18);
+        }
+      } else {
+        voice.left -= dt;
+        if (voice.left <= 0) {
+          voice.talking = !voice.talking;
+          voice.left = voice.talking ? rand(1.6, 3.4) : rand(1.4, 3.2);
+        }
       }
       if (voice.talking) {
         voice.syllable -= dt;
@@ -305,7 +320,7 @@ export function VoiceOrb({ show, className }: { show: boolean; className?: strin
           voice.level = Math.random() < 0.18 ? 0.12 : rand(0.3, 0.95);
           voice.syllable = rand(0.08, 0.22);
         }
-      } else voice.level = 0.06;
+      } else voice.level = guideSignal.active ? 0.09 + 0.04 * Math.sin(now / 520) : 0.06;
 
       pointer.x += (pointer.tx - pointer.x) * (1 - Math.exp(-dt * 4));
       pointer.y += (pointer.ty - pointer.y) * (1 - Math.exp(-dt * 4));

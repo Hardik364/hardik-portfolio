@@ -136,6 +136,16 @@ the webcam pose tracking counting reps, would show the product far better.
 - **Theme** follows the visitor's system setting until they choose one.
 - **Voice orb**: the hero's WebGL orb reacts to the pointer and to clicks. On devices without a
   capable GPU it falls back to a CSS version.
+- **Voice guide**: tapping the orb opens a chat box that greets the visitor out loud and walks
+  them through the site. It offers a full tour, topic buttons (experience, projects, skills,
+  about, contact, resume), typed questions and, in Chrome, Edge and Safari, spoken ones. Each
+  answer scrolls to its section, and the orb talks while the guide speaks.
+  - It uses the browser's built-in speech, so it's free and needs no API keys. Voices vary by
+    browser; where none works, it answers in text only. Visitors can mute it, and the choice is
+    remembered.
+  - It answers from a script, not an AI model. The script is in `lib/voice-guide.ts` and is
+    built from `lib/data.ts`. When the resume changes, check the hand-written lines there
+    (`ROLE_NOTES` and the about line).
 - **Reduced motion** is respected throughout:
   - the orb draws one still frame;
   - video loops and text scrambles are skipped;
@@ -154,6 +164,9 @@ the webcam pose tracking counting reps, would show the product far better.
 | `components/command-menu.tsx` | The Ctrl K / ⌘ K command menu |
 | `components/hero.tsx` | Hero, rotating role, live IST clock |
 | `components/voice-orb.tsx` | The WebGL voice orb |
+| `components/voice-guide.tsx` | The voice guide's chat box and the orb's tap target |
+| `lib/voice-guide.ts` | What the voice guide says, and how it reads questions |
+| `lib/speech.ts` | The voice guide's speech (browser speech synthesis) |
 | `components/signal-field.tsx` | The animated network behind the hero |
 | `components/projects.tsx` | Featured projects and the "more work" grid |
 | `components/github-pulse.tsx` | The Live from GitHub panel |

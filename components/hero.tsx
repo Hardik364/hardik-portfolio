@@ -8,7 +8,12 @@ import { ArrowDown, ArrowUpRight } from "./icons";
 import { EASE, Magnetic, RollText } from "./motion";
 import { useScrollTo } from "./providers";
 import { SignalField } from "./signal-field";
+import { GuideTrigger, VoiceGuide } from "./voice-guide";
 import { VoiceOrb } from "./voice-orb";
+
+/** Where the voice orb sits; its tap target is laid out in the same box. */
+const ORB_BOX =
+  "absolute right-[-17vw] top-[7svh] aspect-square w-[72vw] sm:right-[-6vw] sm:top-[12svh] sm:w-[60vw] md:right-[-1vw] md:top-[11svh] md:w-[min(42vw,580px)] xl:right-[1vw]";
 
 function Letters({ word, show, delay, className }: { word: string; show: boolean; delay: number; className?: string }) {
   return (
@@ -95,11 +100,8 @@ export function Hero() {
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,var(--bg)_80%)]" />
       </motion.div>
 
-      {/* The voice orb — a nod to the voice agents I build. Purely decorative. */}
-      <motion.div
-        className="pointer-events-none absolute right-[-17vw] top-[7svh] aspect-square w-[72vw] sm:right-[-6vw] sm:top-[12svh] sm:w-[60vw] md:right-[-1vw] md:top-[11svh] md:w-[min(42vw,580px)] xl:right-[1vw]"
-        style={{ y: orbY, scale: orbScale, opacity: fade }}
-      >
+      {/* The voice orb, a nod to the voice agents I build. Tapping it starts the voice guide. */}
+      <motion.div className={`pointer-events-none ${ORB_BOX}`} style={{ y: orbY, scale: orbScale, opacity: fade }}>
         <VoiceOrb show={show} className="h-full w-full" />
       </motion.div>
 
@@ -171,6 +173,12 @@ export function Hero() {
           </motion.div>
         </div>
       </motion.div>
+
+      {/* The orb's tap target, above the hero text (the orb itself sits under it). */}
+      <motion.div className={`pointer-events-none z-20 ${ORB_BOX}`} style={{ y: orbY, scale: orbScale, opacity: fade }}>
+        <GuideTrigger show={show} />
+      </motion.div>
+      <VoiceGuide />
 
       <motion.button
         {...fadeUp(1.2)}

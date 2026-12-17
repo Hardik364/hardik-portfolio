@@ -187,6 +187,47 @@ html[data-seen] [data-preloader] {
   50% { transform: scale(1.04); }
 }
 
+/* The voice guide's small orb (components/voice-guide.tsx): breathes while idle, talks while it speaks. */
+.guide-orb {
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.6), transparent 34%),
+    radial-gradient(circle at 50% 50%, var(--accent) 0%, color-mix(in srgb, var(--accent) 55%, #000) 76%);
+  box-shadow: 0 0 22px -4px color-mix(in srgb, var(--accent) 70%, transparent);
+  animation: orb-breathe 4s ease-in-out infinite;
+}
+.guide-orb[data-speaking] {
+  animation: guide-talk 0.42s ease-in-out infinite alternate;
+}
+@keyframes guide-talk {
+  from { transform: scale(0.94); }
+  to {
+    transform: scale(1.1);
+    box-shadow: 0 0 30px -2px color-mix(in srgb, var(--accent) 85%, transparent);
+  }
+}
+
+/* Equaliser bars beside "Speaking" and "Listening". */
+.guide-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 9px;
+}
+.guide-eq i {
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--accent);
+  transform-origin: bottom;
+  animation: guide-eq 0.9s ease-in-out infinite;
+}
+.guide-eq i:nth-child(2) { animation-delay: -0.3s; }
+.guide-eq i:nth-child(3) { animation-delay: -0.6s; }
+@keyframes guide-eq {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+
 .text-outline {
   -webkit-text-stroke: 1px var(--fg);
   color: transparent;
@@ -198,6 +239,7 @@ html[data-seen] [data-preloader] {
 
 @media (prefers-reduced-motion: reduce) {
   .grain { animation: none; }
+  .guide-orb, .guide-eq i { animation: none; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
