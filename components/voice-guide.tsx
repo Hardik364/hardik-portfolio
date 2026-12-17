@@ -291,7 +291,7 @@ export function VoiceGuide({ ai }: { ai: boolean }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: q, history: history.current.slice(0, -1).slice(-6) }),
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(22_000),
       });
       const data = (await res.json().catch(() => null)) as { answer?: unknown; section?: unknown } | null;
       if (res.ok && typeof data?.answer === "string" && data.answer.trim()) {

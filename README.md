@@ -55,7 +55,7 @@ In `public/`:
 | `NEXT_PUBLIC_SITE_URL` | Optional | Your custom domain, used for link previews, `sitemap.xml` and `robots.txt`. Otherwise Vercel's production URL is used. |
 | `GITHUB_TOKEN` | Optional, recommended | Raises the GitHub panel's API limit. Needs no permissions. |
 | `GEMINI_API_KEY` | Optional | Lets the voice guide answer any typed or spoken question with Google's Gemini AI. A free key; see [Voice guide AI](#voice-guide-ai). |
-| `GEMINI_MODEL` | Optional | The Gemini model. Defaults to `gemini-flash-latest`. |
+| `GEMINI_MODEL` | Optional | The Gemini model to ask first. Defaults to `gemini-flash-lite-latest`, the quickest; when it's busy, `gemini-flash-latest` is asked next. |
 
 To test locally, copy `.env.example` to `.env.local` and fill in what you need. `.env.local` is
 git-ignored. Never commit keys.
@@ -92,8 +92,9 @@ told not to guess beyond it. The tour and the topic buttons still use the script
 2. In Vercel, add it as `GEMINI_API_KEY` under **Settings → Environment Variables**, then
    redeploy.
 
-If the key is missing, the AI is down or the free limit is used up, the guide quietly answers
-from its script instead. Each visitor can ask 20 AI questions every 10 minutes. The chat box
+It asks Gemini's quickest model first, Flash-Lite. When Google is busy and turns free requests
+away, it tries Flash next. If the key is missing, both are busy or the free limit is used up, the
+guide quietly answers from its script instead. Each visitor can ask 20 AI questions every 10 minutes. The chat box
 tells visitors that their typed and spoken questions go to Google's Gemini AI. On the free tier,
 Google may use what's sent to improve its products, so the facts file holds nothing that isn't
 already on the site.

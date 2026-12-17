@@ -8,8 +8,10 @@ import { guideFacts } from "@/lib/guide-facts";
  *   GEMINI_API_KEY  required. A free key from https://aistudio.google.com/apikey. Keep billing
  *                   off on its Google Cloud project: then going over the free limits only returns
  *                   an error, never a charge.
- *   GEMINI_MODEL    optional. Default "gemini-flash-latest", an alias Google keeps pointed at its
- *                   current Flash model (with two weeks' notice by email before it moves).
+ *   GEMINI_MODEL    optional. The model to ask first. Default "gemini-flash-lite-latest", an alias
+ *                   Google keeps pointed at its newest Flash-Lite model, the quickest to answer.
+ *                   When it's busy, "gemini-flash-latest" is asked next. Google sends two weeks'
+ *                   notice by email before either alias moves to a new model.
  *   GEMINI_API_URL  optional, for tests: another base URL for the API.
  */
 
@@ -53,9 +55,18 @@ Reply with JSON only, in this shape: {"answer": "...", "section": "..."}. "secti
 let instructions: string | null = null;
 const system = () => (instructions ??= `${RULES}\n\n<facts>\n${guideFacts()}\n</facts>`);
 
-// Gemini 3 models take a thinking level, and low keeps spoken answers quick. Older models reject the
-// setting: then it's dropped, and this instance remembers.
-let thinking = true;
+/**
+ * The models to ask, in turn. When Google is short of capacity it turns free-tier requests away from
+ * one model (503) while another still has room, and each model has its own free quota.
+ */
+const models = () => [...new Set([process.env.GEMINI_MODEL?.trim() || "gemini-flash-lite-latest", "gemini-flash-latest"])];
+
+const ATTEMPT_MS = 8_000; // one model's time to answer
+const BUDGET_MS = 18_000; // all of them together: the guide gives up at 22 s
+
+// Gemini 3 models take a thinking level, and low keeps spoken answers quick. A model that rejects the
+// setting is asked again without it, and this instance remembers.
+const noThinking = new Set<string>();
 
 type Turn = { role: "user" | "model"; parts: { text: string }[] };
 
@@ -72,9 +83,8 @@ function toContents(history: { role: string; text: string }[], question: string)
   return turns;
 }
 
-function callGemini(key: string, contents: Turn[], withThinking: boolean) {
+function callGemini(key: string, model: string, contents: Turn[], withThinking: boolean, ms: number) {
   const base = process.env.GEMINI_API_URL || "https://generativelanguage.googleapis.com/v1beta";
-  const model = process.env.GEMINI_MODEL?.trim() || "gemini-flash-latest";
   return fetch(`${base}/models/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -87,8 +97,49 @@ function callGemini(key: string, contents: Turn[], withThinking: boolean) {
         ...(withThinking ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
       },
     }),
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(ms),
   });
+}
+
+type Part = { text?: string; thought?: boolean };
+type Generated = { candidates?: { content?: { parts?: Part[] } }[] } | null;
+
+/** Asks each model in turn until one answers. Returns the answer's text, or why there is none. */
+async function generate(key: string, contents: Turn[]): Promise<{ text: string } | { error: "busy" | "ai-failed" }> {
+  const deadline = Date.now() + BUDGET_MS;
+  let busy = false;
+  for (const model of models()) {
+    const left = () => Math.min(ATTEMPT_MS, deadline - Date.now());
+    if (left() < 1500) break;
+    let res: Response;
+    try {
+      const thinks = !noThinking.has(model);
+      res = await callGemini(key, model, contents, thinks, left());
+      if (res.status === 400 && thinks && left() >= 1500) {
+        const retry = await callGemini(key, model, contents, false, left());
+        if (retry.ok) noThinking.add(model);
+        res = retry;
+      }
+    } catch (err) {
+      console.error(`guide: no answer from ${model}`, err);
+      continue; // too slow or unreachable: try the next model
+    }
+    if (res.ok) {
+      const body = (await res.json().catch(() => null)) as Generated;
+      const text = (body?.candidates?.[0]?.content?.parts ?? [])
+        .filter((p) => !p.thought)
+        .map((p) => p.text ?? "")
+        .join("")
+        .trim();
+      if (text) return { text };
+      console.error(`guide: ${model} sent an empty answer`);
+      continue;
+    }
+    console.error(`guide: ${model} answered ${res.status}`, (await res.text().catch(() => "")).slice(0, 300));
+    if (res.status === 429) busy = true; // this model's free quota is used up for now
+    if (res.status === 401 || res.status === 403) break; // the key itself: no model will take it
+  }
+  return { error: busy ? "busy" : "ai-failed" };
 }
 
 /** Text for the voice: no markdown, no links, and not too long to listen to. */
@@ -142,33 +193,10 @@ export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
   if (limited(ip)) return reply({ error: "rate-limited" }, 429);
 
-  const contents = toContents(history, question);
-  let res: Response;
-  try {
-    res = await callGemini(key, contents, thinking);
-    if (res.status === 400 && thinking) {
-      const retry = await callGemini(key, contents, false);
-      if (retry.ok) thinking = false;
-      res = retry;
-    }
-  } catch (err) {
-    console.error("guide: could not reach Gemini", err);
-    return reply({ error: "ai-failed" }, 502);
-  }
-  // Over the free tier's limits for now: the guide falls back to its script.
-  if (res.status === 429) return reply({ error: "busy" }, 503);
-  if (!res.ok) {
-    console.error("guide: Gemini answered", res.status, (await res.text().catch(() => "")).slice(0, 300));
-    return reply({ error: "ai-failed" }, 502);
-  }
-
-  type Part = { text?: string; thought?: boolean };
-  const body = (await res.json().catch(() => null)) as { candidates?: { content?: { parts?: Part[] } }[] } | null;
-  const raw = (body?.candidates?.[0]?.content?.parts ?? [])
-    .filter((p) => !p.thought)
-    .map((p) => p.text ?? "")
-    .join("")
-    .trim();
+  // Busy or over the free limits: the guide falls back to its script.
+  const result = await generate(key, toContents(history, question));
+  if ("error" in result) return reply(result, result.error === "busy" ? 503 : 502);
+  const raw = result.text;
 
   let answer = "";
   let section: string | null = null;
