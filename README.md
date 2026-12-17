@@ -55,8 +55,6 @@ In `public/`:
 | `NEXT_PUBLIC_SITE_URL` | Optional | Your custom domain, used for link previews, `sitemap.xml` and `robots.txt`. Otherwise Vercel's production URL is used. |
 | `GITHUB_TOKEN` | Optional, recommended | Raises the GitHub panel's API limit. Needs no permissions. |
 | `GEMINI_API_KEY` | Optional | Lets the voice guide answer any typed or spoken question with Google's Gemini AI. A free key; see [Voice guide AI](#voice-guide-ai). |
-| `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | Optional | A natural voice for the voice guide, from Azure's free tier. See [Voice guide voice](#voice-guide-voice). |
-| `AZURE_SPEECH_VOICE` | Optional | The Azure voice. Defaults to `en-IN-PrabhatNeural`, a male Indian English voice. |
 | `GEMINI_MODEL` | Optional | The Gemini model to ask first. Defaults to `gemini-flash-lite-latest`, the quickest; when it's busy, `gemini-flash-latest` is asked next. |
 
 To test locally, copy `.env.example` to `.env.local` and fill in what you need. `.env.local` is
@@ -102,27 +100,6 @@ guide quietly answers from its script instead. Each visitor can ask 20 AI questi
 tells visitors that their typed and spoken questions go to Google's Gemini AI. On the free tier,
 Google may use what's sent to improve its products, so the facts file holds nothing that isn't
 already on the site.
-
-## Voice guide voice
-
-Browser voices sound robotic in most browsers, and they differ from one browser to the next. With
-an Azure key, the voice guide speaks in Azure's natural `en-IN-PrabhatNeural` voice everywhere,
-and the orb moves with its loudness. Azure's free tier (F0) gives 0.5 million characters a month.
-Each scripted sentence is recorded once and then served from browsers' and Vercel's caches, so
-the quota mostly goes to AI answers, at about 200 characters each.
-
-1. Sign up at [portal.azure.com](https://portal.azure.com). Azure asks for a card and a phone
-   number to verify you, and after 30 days the account has to move to pay-as-you-go. A Free (F0)
-   resource stays free: it stops at its monthly limit instead of charging.
-2. Choose **Create a resource**, search for **Speech** and create one. Pick your subscription,
-   a new resource group, region **Central India**, any name, and the **Free F0** pricing tier.
-3. Open the resource's **Keys and Endpoint** page. Copy **KEY 1** and the **Location/Region**
-   (for example `centralindia`).
-4. In Vercel, add them as `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION`, then redeploy.
-
-If Azure is down, out of free characters or not set up, the guide uses the browser's voice
-instead. The voice route only reads sentences from the guide's script and AI answers the guide
-has signed, so nobody else can spend the quota.
 
 ## Live GitHub panel
 
@@ -190,11 +167,10 @@ the webcam pose tracking counting reps, would show the product far better.
   - It speaks as you, in the first person ("I built…"). Its greeting says it's a voice version
     of you (an AI version when the AI is on), and the chat box is titled "Hardik · AI voice" or
     "Hardik · voice guide", so visitors know they aren't talking to you live.
-  - With Azure set up, it speaks in a natural Indian English voice on every browser. See
-    [Voice guide voice](#voice-guide-voice). Without it, or if Azure is unavailable, it uses the
-    browser's built-in speech: a male English voice where it can find one, Indian English first.
-    Where no voice works, it answers in text only. Visitors can mute it, and the choice is
-    remembered.
+  - It uses the browser's built-in speech, so it's free and needs no API keys. Voices vary by
+    browser: it picks a male English voice where it can find one, Indian English first (Edge has
+    a natural-sounding one). Where no voice works, it answers in text only. Visitors can mute
+    it, and the choice is remembered.
   - The tour and the topic buttons follow a script, `lib/voice-guide.ts`, built from
     `lib/data.ts`. When the resume changes, check the hand-written lines there (`ROLE_NOTES` and
     the about line).
@@ -214,7 +190,6 @@ the webcam pose tracking counting reps, would show the product far better.
 | `app/work/[slug]/` | Case-study pages and their link-preview images |
 | `app/api/contact/route.ts` | Contact form endpoint: validation, spam limits, sending through Resend |
 | `app/api/guide/route.ts` | The voice guide's AI answers, through Gemini's free tier |
-| `app/api/voice/route.ts` | The voice guide's natural voice: one sentence to an MP3, through Azure |
 | `app/globals.css` | Colour tokens for both themes, grain, theme-switch reveal, orb fallback |
 | `components/chrome.tsx` | Preloader, custom cursor, scroll progress, nav, theme toggle, interface sounds |
 | `components/command-menu.tsx` | The Ctrl K / ⌘ K command menu |
@@ -222,8 +197,7 @@ the webcam pose tracking counting reps, would show the product far better.
 | `components/voice-orb.tsx` | The WebGL voice orb |
 | `components/voice-guide.tsx` | The voice guide's chat box and the orb's tap target |
 | `lib/voice-guide.ts` | What the voice guide says, and how it reads questions |
-| `lib/speech.ts` | The voice guide's speech: Azure recordings, or the browser's speech synthesis |
-| `lib/natural-voice.ts` | Azure voice settings, and signatures for AI answers |
+| `lib/speech.ts` | The voice guide's speech (browser speech synthesis) |
 | `lib/guide-facts.ts` | What the voice guide's AI knows: the site's content as plain text |
 | `components/signal-field.tsx` | The animated network behind the hero |
 | `components/projects.tsx` | Featured projects and the "more work" grid |

@@ -1,15 +1,11 @@
 /*
- * The voice guide's voice. When the site has a natural voice (Azure's, through app/api/voice), each
- * sentence is fetched as a recording and played with Web Audio, the next one loading while one
- * plays, and the orb follows its loudness. Otherwise, or whenever a recording can't be had, the
- * browser's own speech synthesis speaks. It is free and needs no keys; its best English voice is
- * picked, male first (the guide speaks as Hardik), Indian English ahead of the rest.
+ * The voice guide's voice: the browser's own speech synthesis. It is free and needs no API keys.
+ * Voices differ by browser and system, so the best English one available is picked. The guide
+ * speaks as Hardik, so male voices come first, Indian English ones ahead of the rest.
  *
- * Text is spoken a sentence at a time (see `sentences`): Chrome cuts off a long utterance after
- * about 15 seconds. Each speak() supersedes the one before it, and stopSpeech() ends whichever is
- * running.
+ * Long text is spoken a sentence at a time, because Chrome cuts off an utterance after about
+ * 15 seconds. Each speak() supersedes the one before it, and stopSpeech() ends whichever is running.
  */
-import { sentences } from "./voice-guide";
 
 /** Read by the voice orb (components/voice-orb.tsx) every frame, so it moves with the voice. */
 export const guideSignal = {
@@ -19,156 +15,16 @@ export const guideSignal = {
   speaking: false,
   /** When the last word started (performance.now()), where the browser reports word boundaries. */
   word: 0,
-  /** How loud the voice is right now, 0 to 1, while a recording plays; null when it can't be measured. */
-  loudness: null as null | (() => number),
 };
 
 export type SpeakResult = "done" | "stopped" | "failed";
 
-const browserSpeech = () =>
+export const canSpeak = () =>
   typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
-type AudioCtor = typeof AudioContext;
-const audioCtor = (): AudioCtor | null =>
-  typeof window === "undefined"
-    ? null
-    : (window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext ?? null);
-
-/** The natural voice's name when the site has one (from the server), else null. */
-let natural: string | null = null;
-export function setNaturalVoice(voice: string | null) {
-  natural = voice;
-}
-
-export const canSpeak = () => browserSpeech() || (!!natural && !!audioCtor());
-
+let voice: SpeechSynthesisVoice | null | undefined; // undefined: not picked yet
 let run = 0; // bumped by every speak() and stopSpeech(); an older run gives up
 let lastCancel = 0;
-
-/* ───────────────────────── the natural voice ───────────────────────── */
-
-let ctx: AudioContext | null = null;
-let analyser: AnalyserNode | null = null;
-let samples: Float32Array<ArrayBuffer> | null = null;
-let playing: AudioBufferSourceNode | null = null;
-let loading: AbortController | null = null;
-let naturalDownUntil = 0; // after a failed recording, the browser voice speaks for a while
-
-function audio() {
-  if (ctx) return ctx;
-  const Ctor = audioCtor();
-  if (!Ctor) return null;
-  try {
-    ctx = new Ctor();
-  } catch {
-    return null;
-  }
-  analyser = ctx.createAnalyser();
-  analyser.fftSize = 1024;
-  samples = new Float32Array(analyser.fftSize);
-  analyser.connect(ctx.destination);
-  return ctx;
-}
-
-function loudness() {
-  if (!analyser || !samples) return 0;
-  analyser.getFloatTimeDomainData(samples);
-  let sum = 0;
-  for (const v of samples) sum += v * v;
-  return Math.min(1, Math.sqrt(sum / samples.length) * 5);
-}
-
-function recording(text: string, sig: string | undefined, signal: AbortSignal) {
-  const query = new URLSearchParams({ v: natural ?? "", t: text });
-  if (sig) query.set("s", sig);
-  const p = fetch(`/api/voice?${query}`, { signal })
-    .then((res) => {
-      if (!res.ok) throw new Error(`voice ${res.status}`);
-      return res.arrayBuffer();
-    })
-    .then((data) => ctx!.decodeAudioData(data));
-  p.catch(() => {}); // awaited later, or abandoned when speech stops
-  return p;
-}
-
-function play(buffer: AudioBuffer, mine: number): Promise<SpeakResult> {
-  return new Promise((resolve) => {
-    const src = ctx!.createBufferSource();
-    src.buffer = buffer;
-    src.connect(analyser!);
-    playing = src;
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(guard);
-      if (playing === src) playing = null;
-      if (mine === run) {
-        guideSignal.speaking = false;
-        guideSignal.loudness = null;
-      }
-      resolve(mine === run ? "done" : "stopped");
-    };
-    src.onended = finish;
-    // A suspended context (a locked phone) never ends the sound: don't wait on it forever.
-    const guard = setTimeout(finish, buffer.duration * 1000 + 3000);
-    guideSignal.speaking = true;
-    guideSignal.loudness = loudness;
-    src.start();
-  });
-}
-
-/** "unavailable" when nothing was said and the browser voice should say it instead. */
-async function speakNatural(parts: string[], sigs: string[] | undefined, mine: number): Promise<SpeakResult | "unavailable"> {
-  const c = audio();
-  if (!c) return "unavailable";
-  const state = () => c.state as string;
-  if (state() !== "running") await c.resume().catch(() => {});
-  if (state() !== "running") return "unavailable";
-  const controller = new AbortController();
-  loading = controller;
-  let next = recording(parts[0], sigs?.[0], controller.signal);
-  for (let i = 0; i < parts.length; i++) {
-    let buffer: AudioBuffer;
-    try {
-      buffer = await next;
-    } catch {
-      if (mine !== run) return "stopped";
-      naturalDownUntil = Date.now() + 60_000;
-      // Nothing said yet: the browser voice says it all. Midway: it finishes the reply.
-      return i === 0 ? "unavailable" : speakBrowser(parts.slice(i), mine);
-    }
-    if (mine !== run) return "stopped";
-    if (i + 1 < parts.length) next = recording(parts[i + 1], sigs?.[i + 1], controller.signal);
-    const result = await play(buffer, mine);
-    if (result !== "done") return result;
-  }
-  return mine === run ? "done" : "stopped";
-}
-
-/** Stops the sound now; `run` decides who gives up. */
-function halt(cancelSynth: boolean) {
-  loading?.abort();
-  loading = null;
-  const p = playing;
-  playing = null;
-  try {
-    p?.stop();
-  } catch {
-    /* already stopped */
-  }
-  guideSignal.loudness = null;
-  if (!browserSpeech()) return;
-  const synth = window.speechSynthesis;
-  if (cancelSynth || synth.speaking || synth.pending) {
-    synth.cancel();
-    lastCancel = performance.now();
-  }
-}
-
-/* ───────────────────────── the browser's voice ───────────────────────── */
-
-let voice: SpeechSynthesisVoice | null | undefined; // undefined: not picked yet
 // Chrome can garbage-collect an utterance mid-speech, and then never fires its `end` event.
 const live = new Set<SpeechSynthesisUtterance>();
 
@@ -224,47 +80,31 @@ function pick(list: SpeechSynthesisVoice[]) {
   return best;
 }
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-async function speakBrowser(parts: string[], mine: number): Promise<SpeakResult> {
-  if (!browserSpeech()) return "failed";
-  // Chrome can drop an utterance queued straight after cancel().
-  const since = performance.now() - lastCancel;
-  if (since < 90) await wait(90 - since);
-  if (voice === undefined) voice = pick(await voices());
-  for (const part of parts) {
-    if (mine !== run) return "stopped";
-    const result = await utter(part, mine);
-    if (result !== "done") return result;
+/** Sentence-sized pieces, none much longer than 200 characters. */
+export function sentences(text: string) {
+  const out: string[] = [];
+  for (let s of text.replace(/([.!?])\s+/g, "$1\u0000").split("\u0000")) {
+    s = s.trim();
+    while (s.length > 200) {
+      let cut = s.lastIndexOf(", ", 200);
+      if (cut < 60) cut = s.lastIndexOf(" ", 200);
+      if (cut < 1) break;
+      out.push(s.slice(0, cut + 1).trim());
+      s = s.slice(cut + 1).trim();
+    }
+    if (s) out.push(s);
   }
-  return mine === run ? "done" : "stopped";
+  return out;
 }
 
-/* ───────────────────────── speaking ───────────────────────── */
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Phones only let a page make sound once it has, inside a tap. Call this from the tap that opens
- * the guide (or turns the voice on), before anything asynchronous.
+ * iOS only lets a page speak once it has spoken inside a user gesture. Call this from the click
+ * that opens the guide, before anything asynchronous.
  */
 export function primeSpeech() {
-  if (natural) {
-    const c = audio();
-    if (c) {
-      // iOS: play even with the silent switch on, like a video would.
-      const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-      try {
-        if (session) session.type = "playback";
-      } catch {
-        /* older Safari */
-      }
-      void c.resume().catch(() => {});
-      const blip = c.createBufferSource();
-      blip.buffer = c.createBuffer(1, 1, c.sampleRate);
-      blip.connect(c.destination);
-      blip.start();
-    }
-  }
-  if (!browserSpeech()) return;
+  if (!canSpeak()) return;
   const u = new SpeechSynthesisUtterance(" ");
   u.volume = 0;
   window.speechSynthesis.speak(u);
@@ -273,25 +113,30 @@ export function primeSpeech() {
 export function stopSpeech() {
   run++;
   guideSignal.speaking = false;
-  halt(true);
+  if (!canSpeak()) return;
+  window.speechSynthesis.cancel();
+  lastCancel = performance.now();
 }
 
-/**
- * Speaks `text`, in the natural voice where the site has one. `sigs` are an AI answer's sentence
- * signatures (see Reply.sigs). "stopped" when something else took over; "failed" when nothing
- * can speak.
- */
-export async function speak(text: string, sigs?: string[]): Promise<SpeakResult> {
+/** Speaks `text`. "stopped" when something else took over; "failed" when the browser won't speak. */
+export async function speak(text: string): Promise<SpeakResult> {
+  if (!canSpeak()) return "failed";
   const mine = ++run;
-  halt(false);
-  const parts = sentences(text);
-  if (!parts.length) return "done";
-  if (natural && Date.now() > naturalDownUntil) {
-    const result = await speakNatural(parts, sigs, mine);
-    if (result !== "unavailable") return result;
-    if (mine !== run) return "stopped";
+  const synth = window.speechSynthesis;
+  if (synth.speaking || synth.pending) {
+    synth.cancel();
+    lastCancel = performance.now();
   }
-  return speakBrowser(parts, mine);
+  // Chrome can drop an utterance queued straight after cancel().
+  const since = performance.now() - lastCancel;
+  if (since < 90) await wait(90 - since);
+  if (voice === undefined) voice = pick(await voices());
+  for (const part of sentences(text)) {
+    if (mine !== run) return "stopped";
+    const result = await utter(part, mine);
+    if (result !== "done") return result;
+  }
+  return mine === run ? "done" : "stopped";
 }
 
 function utter(text: string, mine: number): Promise<SpeakResult> {

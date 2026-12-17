@@ -1,6 +1,4 @@
 import { guideFacts } from "@/lib/guide-facts";
-import { naturalVoice, signLine } from "@/lib/natural-voice";
-import { forSpeech, sentences } from "@/lib/voice-guide";
 
 /*
  * The voice guide's AI answers (components/voice-guide.tsx), through the Gemini API's free tier.
@@ -213,7 +211,5 @@ export async function POST(req: Request) {
   }
   answer = clean(answer);
   if (!answer) return reply({ error: "ai-failed" }, 502);
-  // Lets the natural voice (app/api/voice) read this answer, one signed sentence at a time.
-  const sigs = naturalVoice() ? sentences(forSpeech(answer)).map(signLine) : undefined;
-  return reply({ answer, section, sigs });
+  return reply({ answer, section });
 }

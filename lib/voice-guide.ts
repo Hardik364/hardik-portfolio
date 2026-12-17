@@ -17,8 +17,6 @@ export type Reply = {
   /** Brought into view while the reply is spoken. */
   section?: Section;
   links?: GuideLink[];
-  /** For an AI answer: the server's signature for each spoken sentence, so the natural voice will read it. */
-  sigs?: string[];
 };
 
 export type Intent = { kind: "reply"; reply: Reply } | { kind: "tour" } | { kind: "stop" };
@@ -87,31 +85,6 @@ export const forSpeech = (text: string) => SAY.reduce((s, [re, to]) => s.replace
 /** What the voice says for a reply. */
 export const spoken = (reply: Reply) => forSpeech(reply.speech ?? reply.text);
 
-/**
- * Spoken text in sentence-sized pieces, none much longer than 200 characters: the browser voice
- * speaks one piece at a time (Chrome cuts off long ones), and the natural voice fetches one
- * recording per piece.
- */
-export function sentences(text: string) {
-  const out: string[] = [];
-  for (let s of text.replace(/([.!?])\s+/g, "$1\u0000").split("\u0000")) {
-    s = s.trim();
-    while (s.length > 200) {
-      let cut = s.lastIndexOf(", ", 200);
-      if (cut < 60) cut = s.lastIndexOf(" ", 200);
-      if (cut < 1) break;
-      out.push(s.slice(0, cut + 1).trim());
-      s = s.slice(cut + 1).trim();
-    }
-    if (s) out.push(s);
-  }
-  return out;
-}
-
-/** A reply with a lead-in before it, the way the tour says it. */
-export const withLead = (reply: Reply, lead?: string): Reply =>
-  lead ? { ...reply, text: `${lead} ${reply.text}`, speech: reply.speech && `${lead} ${reply.speech}` } : reply;
-
 /* ───────────────────────── replies ───────────────────────── */
 
 /** The first hello. It says straight away that this is a voice (or AI) version of Hardik, not him live. */
@@ -124,9 +97,6 @@ export const welcomeBack: Reply = { text: "Welcome back! What would you like to 
 const help: Reply = {
   text: "That's not something I can answer here. I can tell you about my experience, my projects or my skills, or how to reach me. Pick a topic below.",
 };
-
-const hello: Reply = { text: "Hi there! Ask me about my work, or pick a topic below." };
-const thanks: Reply = { text: "You're welcome! Anything else you'd like to know?" };
 
 const whoAmI: Reply = {
   text: `I'm a voice version of ${profile.first}, built into this portfolio. Everything I say comes from my resume, and I can walk you through it section by section. To reach the real me, use the contact form.`,
@@ -401,10 +371,10 @@ export function answer(input: string): Intent {
     return reply(aboutReply());
   }
   if (has(/^ (hi+|hello|hey|hiya|yo|namaste|hola|good (morning|afternoon|evening))\b/)) {
-    return reply(hello);
+    return reply({ text: "Hi there! Ask me about my work, or pick a topic below." });
   }
   if (has(/\b(thanks|thank you|thx|cool|great|awesome|nice|perfect|ok|okay)\b/)) {
-    return reply(thanks);
+    return reply({ text: "You're welcome! Anything else you'd like to know?" });
   }
   return reply(help);
 }
@@ -419,33 +389,3 @@ export const TOPICS = [
   { label: "Contact", ask: "contact" },
   { label: "Resume", ask: "resume" },
 ] as const;
-
-/**
- * Every sentence the script can say, as the voice reads it. The natural voice
- * (app/api/voice/route.ts) records only these and the AI answers it has signed.
- */
-export function scriptLines(): string[] {
-  const replies: Reply[] = [
-    greeting(true),
-    greeting(false),
-    welcomeBack,
-    help,
-    hello,
-    thanks,
-    whoAmI,
-    tourEnd,
-    aboutReply(),
-    workReply(),
-    experienceReply(),
-    skillsReply(),
-    servicesReply(),
-    contactReply(),
-    resumeReply(),
-    ...experience.map(roleReply),
-    ...featured.map(projectReply),
-    ...moreWork.map(otherWorkReply),
-    ...techs.map((t) => techReply([t])), // a reply about two is these lines in pairs
-    ...tourSteps().map((s) => withLead(s.reply, s.lead)),
-  ];
-  return replies.flatMap((r) => sentences(spoken(r)));
-}

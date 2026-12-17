@@ -75,11 +75,8 @@ function LocalTime() {
   return <span className="tabular-nums">{t || "--:--:--"} IST</span>;
 }
 
-/**
- * `ai`: the voice guide can send free-form questions to the AI (a Gemini key is set). `voice`: the
- * natural voice's name (Azure is set up), or null for the browser's voice.
- */
-export function Hero({ ai = false, voice = null }: { ai?: boolean; voice?: string | null }) {
+/** `ai`: the voice guide can send free-form questions to the AI (a Gemini key is set). */
+export function Hero({ ai = false }: { ai?: boolean }) {
   const show = useLoaded();
   const ref = useRef<HTMLElement>(null);
   const scrollTo = useScrollTo();
@@ -182,7 +179,7 @@ export function Hero({ ai = false, voice = null }: { ai?: boolean; voice?: strin
       <motion.div className={`pointer-events-none z-20 ${ORB_BOX}`} style={{ y: orbY, scale: orbScale, opacity: fade }}>
         <GuideTrigger show={show} />
       </motion.div>
-      <VoiceGuide ai={ai} voice={voice} />
+      <VoiceGuide ai={ai} />
 
       <motion.button
         {...fadeUp(1.2)}
