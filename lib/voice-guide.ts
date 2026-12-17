@@ -56,9 +56,34 @@ function spokenEmail(email: string) {
   return `${name.replace(/\s+/g, " ").trim()}, at ${domain.replace(/\./g, " dot ")}`;
 }
 
-/** Spelling hints for speech synthesis: product names, acronyms and symbols it would misread. */
+/**
+ * Spelling hints for speech synthesis: product names, acronyms and symbols it would misread. Names
+ * written as one word ("FlexItOut") are split, since a voice can't tell where the words are. Dotted
+ * abbreviations go first: the voice would pause at their full stops as if a sentence had ended.
+ */
 const SAY: [RegExp, string][] = [
   [new RegExp(profile.email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), spokenEmail(profile.email)],
+  [/\be\.g\.,?/gi, "for example,"],
+  [/\bi\.e\.,?/gi, "that is,"],
+  [/\bB\.\s?E\./g, "B E"],
+  [/\bCI\/CD\b/g, "C I C D"],
+  [/\b([A-Z]{2,})\s*\/\s*([A-Z]{2,})\b/g, "$1 and $2"],
+  [/\bPostgreSQL\b/g, "Postgres"],
+  [/\bMongoDB\b/g, "Mongo D B"],
+  [/\bOpenAI\b/g, "Open A I"],
+  [/\bWebRTC\b/g, "Web R T C"],
+  [/\bWebSocket/g, "Web Socket"],
+  [/\bLiveKit\b/g, "Live Kit"],
+  [/\bLangChain\b/g, "Lang Chain"],
+  [/\bOpenChat\b/g, "Open Chat"],
+  [/\bFlexItOut\b/g, "Flex It Out"],
+  [/\bMoveNet\b/g, "Move Net"],
+  [/\bMERN\b/g, "Mern"],
+  [/\bJIRA\b/g, "Jira"],
+  [/\b([Aa]) SIEM\b/g, "$1n S I E M"],
+  [/\bSIEM\b/g, "S I E M"],
+  [/\bSOAR\b/g, "soar"],
+  [/\bLLMs\b/g, "L L Ms"],
   [/\bNext\.js\b/gi, "Next JS"],
   [/\bNode\.js\b/gi, "Node JS"],
   [/\bTensorFlow\.js\b/gi, "TensorFlow JS"],

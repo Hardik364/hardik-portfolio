@@ -3,8 +3,11 @@
  * Voices differ by browser and system, so the best English one available is picked. The guide
  * speaks as Hardik, so male voices come first, Indian English ones ahead of the rest.
  *
- * Long text is spoken a sentence at a time, because Chrome cuts off an utterance after about
- * 15 seconds. Each speak() supersedes the one before it, and stopSpeech() ends whichever is running.
+ * Text goes to the browser in pieces of whole sentences, up to about 200 characters each. Chrome's
+ * Google voices fetch every piece from Google and pause half a second or more before it, so one
+ * piece per sentence made them sound halting. Chrome has also been known to cut an utterance off
+ * after about 15 seconds, and 200 characters stays under that. Each speak() supersedes the one
+ * before it, and stopSpeech() ends whichever is running.
  */
 
 /** Read by the voice orb (components/voice-orb.tsx) every frame, so it moves with the voice. */
@@ -80,20 +83,41 @@ function pick(list: SpeechSynthesisVoice[]) {
   return best;
 }
 
-/** Sentence-sized pieces, none much longer than 200 characters. */
-export function sentences(text: string) {
-  const out: string[] = [];
-  for (let s of text.replace(/([.!?])\s+/g, "$1\u0000").split("\u0000")) {
-    s = s.trim();
-    while (s.length > 200) {
-      let cut = s.lastIndexOf(", ", 200);
-      if (cut < 60) cut = s.lastIndexOf(" ", 200);
-      if (cut < 1) break;
-      out.push(s.slice(0, cut + 1).trim());
-      s = s.slice(cut + 1).trim();
+/** The most text handed to the browser at once: about 13 seconds of speech. */
+const PIECE = 200;
+
+/** Where a long sentence can break, best first: a semicolon, a comma before a new clause, any comma, a space. */
+const BREAKS = [/; /g, /, (?=(?:and|but|or|so|where|which|who|while|when|because|with|plus) )/g, /, /g, / /g];
+
+/** Splits a sentence longer than PIECE at its best break nearest the middle, so each half sounds whole. */
+function halves(s: string): string[] {
+  if (s.length <= PIECE) return [s];
+  const mid = s.length / 2;
+  for (const at of BREAKS) {
+    let cut = -1;
+    for (const m of s.matchAll(at)) {
+      const i = m.index ?? -1;
+      if (i > 0 && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;
     }
-    if (s) out.push(s);
+    if (cut > 0) return [...halves(s.slice(0, cut + 1).trim()), ...halves(s.slice(cut + 1).trim())];
   }
+  return [s];
+}
+
+/** The text in pieces of whole sentences, as many as fit in PIECE characters. */
+function pieces(text: string) {
+  const out: string[] = [];
+  let piece = "";
+  for (const sentence of text.replace(/([.!?])\s+/g, "$1\u0000").split("\u0000")) {
+    for (const part of halves(sentence.trim())) {
+      if (!part) continue;
+      if (piece && piece.length + 1 + part.length > PIECE) {
+        out.push(piece);
+        piece = part;
+      } else piece = piece ? `${piece} ${part}` : part;
+    }
+  }
+  if (piece) out.push(piece);
   return out;
 }
 
@@ -131,7 +155,7 @@ export async function speak(text: string): Promise<SpeakResult> {
   const since = performance.now() - lastCancel;
   if (since < 90) await wait(90 - since);
   if (voice === undefined) voice = pick(await voices());
-  for (const part of sentences(text)) {
+  for (const part of pieces(text)) {
     if (mine !== run) return "stopped";
     const result = await utter(part, mine);
     if (result !== "done") return result;
@@ -147,7 +171,6 @@ function utter(text: string, mine: number): Promise<SpeakResult> {
       u.voice = voice;
       u.lang = voice.lang;
     } else u.lang = "en-US";
-    u.rate = 1.02;
     let started = false;
     let settled = false;
     const finish = (result: SpeakResult) => {
@@ -169,13 +192,16 @@ function utter(text: string, mine: number): Promise<SpeakResult> {
     u.onend = () => finish("done");
     u.onerror = (e) => finish(e.error === "interrupted" || e.error === "canceled" ? "stopped" : "failed");
     // Some browsers offer speech synthesis but have no voice to speak with: give up quietly…
+    // An online voice (Chrome's Google ones) can take a few seconds to start on a cold or slow
+    // connection, and giving up turns the guide's voice off for the visit, so it gets longer.
+    const startBy = voice && !voice.localService ? 8000 : 3000;
     const noStart = setTimeout(() => {
       if (started) return;
       synth.cancel();
       finish("failed");
-    }, 3000);
+    }, startBy);
     // …and some never report the end of an utterance.
-    const tooLong = setTimeout(() => finish("done"), 6000 + text.length * 90);
+    const tooLong = setTimeout(() => finish("done"), startBy + 3000 + text.length * 90);
     live.add(u);
     synth.speak(u);
   });
