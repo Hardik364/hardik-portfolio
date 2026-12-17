@@ -100,9 +100,8 @@ screenshots:
 - clips are skipped for visitors who prefer reduced motion or use Data Saver;
 - the screenshot underneath always stays, so nothing is lost if a clip doesn't play.
 
-Clips live at `public/projects/<name>-<theme>.mp4`, matching the screenshots. OpenChat has
-`-light` and `-dark` clips. FlexItOut is shown in its dark theme in both portfolio themes
-(`shot.themed: false`), so it only has `-dark`.
+Clips live at `public/projects/<name>-<theme>.mp4`, matching the screenshots. OpenChat and
+FlexItOut both have `-light` and `-dark` clips, and each one follows the site theme.
 
 To make or replace a clip, record 12–20 seconds of the product in a 1440×900 window with any
 screen recorder, then run:
@@ -121,7 +120,7 @@ The command:
 Aim for under 1 MB; `--crf 27` gives a smaller file. It needs ffmpeg:
 `winget install Gyan.FFmpeg`, then open a new terminal.
 
-The current FlexItOut clip scrolls through the landing page. A recording of a real workout, with
+The current FlexItOut clips scroll through the landing page. A recording of a real workout, with
 the webcam pose tracking counting reps, would show the product far better.
 
 ## Extras

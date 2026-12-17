@@ -170,7 +170,7 @@ socket.on("signal", async ({ description, candidate }) => {
     context: "Bajaj Finserv Health Hackathon",
     live: "https://flex-it-out-drab.vercel.app/",
     code: "https://github.com/Hardik364/Bajaj_Hackathon",
-    shot: { name: "flexitout", themed: false },
+    shot: { name: "flexitout", themed: true },
     stack: ["React", "TensorFlow.js", "MoveNet", "Firebase Auth", "Node.js", "Express", "MongoDB"],
     summary:
       "FlexItOut turns a laptop webcam into a personal trainer. It watches your push-ups, squats, lunges and planks, counts every rep and tells you how to fix your form while you move — all inside the browser. I built it at the Bajaj Finserv Health Hackathon.",
