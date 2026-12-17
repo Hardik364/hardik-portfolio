@@ -15,7 +15,8 @@ export default async function Home() {
       <TransitionReady />
       <Preloader />
       <main className="overflow-x-clip">
-        <Hero />
+        {/* Only whether a key is set reaches the browser, never the key. */}
+        <Hero ai={!!process.env.GEMINI_API_KEY?.trim()} />
         <About />
         <Marquee />
         <Work github={github} />

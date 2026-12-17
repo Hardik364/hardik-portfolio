@@ -57,6 +57,7 @@ function spokenEmail(email: string) {
 
 /** Spelling hints for speech synthesis: product names, acronyms and symbols it would misread. */
 const SAY: [RegExp, string][] = [
+  [new RegExp(profile.email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), spokenEmail(profile.email)],
   [/\bNext\.js\b/gi, "Next JS"],
   [/\bNode\.js\b/gi, "Node JS"],
   [/\bTensorFlow\.js\b/gi, "TensorFlow JS"],

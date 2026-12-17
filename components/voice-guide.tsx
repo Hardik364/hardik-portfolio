@@ -5,7 +5,8 @@
  * the portfolio: a full tour, or one topic at a time from the buttons, a typed question or, where
  * the browser supports it, a spoken one. Each answer scrolls to its section. Answers always show
  * as text too, and the voice can be muted. The script is in lib/voice-guide.ts, the voice in
- * lib/speech.ts.
+ * lib/speech.ts. When the site has a Gemini key (`ai`), typed and spoken questions go to the AI
+ * at /api/guide instead, and the script answers whenever the AI can't.
  */
 
 import Link from "next/link";
@@ -14,7 +15,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom";
 import { play } from "@/lib/sound";
 import { canSpeak, guideSignal, primeSpeech, speak, stopSpeech } from "@/lib/speech";
-import { answer, greeting, spoken, TOPICS, tourEnd, tourSteps, welcomeBack, type GuideLink, type Reply } from "@/lib/voice-guide";
+import { answer, greeting, spoken, TOPICS, tourEnd, tourSteps, welcomeBack, type GuideLink, type Reply, type Section } from "@/lib/voice-guide";
 import { useGoTo } from "./actions";
 import { ArrowUp, ArrowUpRight, Close, Mic, Volume, VolumeOff } from "./icons";
 import { EASE } from "./motion";
@@ -130,7 +131,22 @@ export function GuideTrigger({ show }: { show: boolean }) {
 type Msg = { id: number; from: "guide" | "you"; text: string; links?: GuideLink[]; note?: boolean };
 type Tour = { step: number; waiting: boolean };
 
-export function VoiceGuide() {
+const SECTION_IDS: Record<string, Section> = {
+  about: "#about",
+  work: "#work",
+  experience: "#experience",
+  services: "#services",
+  skills: "#skills",
+  contact: "#contact",
+};
+
+/** A typed question that is just a topic's name ("skills") gets the topic's instant answer. */
+const isTopic = (q: string) => {
+  const s = q.toLowerCase().replace(/[^a-z ]/g, "").trim();
+  return TOPICS.some((t) => s === t.ask || s === t.label.toLowerCase());
+};
+
+export function VoiceGuide({ ai }: { ai: boolean }) {
   const open = useOpen();
   const openCount = useOpens();
   const [mounted, setMounted] = useState(false);
@@ -142,6 +158,7 @@ export function VoiceGuide() {
   const [canListen, setCanListen] = useState(false);
   const [listening, setListening] = useState(false);
   const [draft, setDraft] = useState("");
+  const [thinking, setThinking] = useState(false); // waiting on the AI
 
   const voiceOnRef = useRef(true);
   const voiceOkRef = useRef(true);
@@ -149,6 +166,8 @@ export function VoiceGuide() {
   const tourId = useRef(0);
   const nextId = useRef(0);
   const greetedFor = useRef(0);
+  const askId = useRef(0); // bumped by every question; a late AI answer to an older one is dropped
+  const history = useRef<{ role: "user" | "guide"; text: string }[]>([]);
   const wasOpen = useRef(false);
   const recognition = useRef<Recognition | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -178,7 +197,10 @@ export function VoiceGuide() {
     };
   }, []);
 
-  const push = (m: Omit<Msg, "id">) => setMessages((list) => [...list.slice(-60), { ...m, id: ++nextId.current }]);
+  const push = (m: Omit<Msg, "id">) => {
+    if (!m.note) history.current = [...history.current.slice(-11), { role: m.from === "you" ? "user" : "guide", text: m.text }];
+    setMessages((list) => [...list.slice(-60), { ...m, id: ++nextId.current }]);
+  };
 
   /** Speaks a reply, if the voice is on. "silent" when it isn't (or can't be). */
   async function talk(reply: Reply): Promise<"done" | "stopped" | "silent"> {
@@ -239,9 +261,12 @@ export function VoiceGuide() {
     }
   }
 
-  function ask(input: string, label?: string) {
+  /** A topic button (`label`) or a typed or spoken question (`typed`). */
+  function ask(input: string, { label, typed = false }: { label?: string; typed?: boolean } = {}) {
     const q = input.trim();
     if (!q) return;
+    const id = ++askId.current;
+    setThinking(false);
     push({ from: "you", text: label ?? q });
     endTour();
     const intent = answer(q);
@@ -249,10 +274,44 @@ export function VoiceGuide() {
       stopSpeech();
       push({ from: "guide", text: "Okay, I'll stop there. Pick a topic whenever you're ready." });
     } else if (intent.kind === "tour") void playTour(0);
+    else if (typed && ai && !isTopic(q)) void askAi(q, intent.reply, id);
     else void respond(intent.reply);
   }
 
+  /**
+   * Asks the AI; on any failure, gives the script's answer instead. The script's links for the
+   * same question (the resume, a project's pages, ways to get in touch) go under the AI's answer.
+   */
+  async function askAi(q: string, fallback: Reply, id: number) {
+    stopSpeech();
+    setThinking(true);
+    let reply = fallback;
+    try {
+      const res = await fetch("/api/guide", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: q, history: history.current.slice(0, -1).slice(-6) }),
+        signal: AbortSignal.timeout(20_000),
+      });
+      const data = (await res.json().catch(() => null)) as { answer?: unknown; section?: unknown } | null;
+      if (res.ok && typeof data?.answer === "string" && data.answer.trim()) {
+        reply = {
+          text: data.answer.trim(),
+          section: typeof data.section === "string" ? SECTION_IDS[data.section] : undefined,
+          links: fallback.links,
+        };
+      }
+    } catch {
+      /* offline or timed out: the script answers */
+    }
+    if (id !== askId.current || !isOpen) return;
+    setThinking(false);
+    void respond(reply);
+  }
+
   function close() {
+    askId.current++;
+    setThinking(false);
     const hadFocus = !!panelRef.current?.contains(document.activeElement);
     setOpen(false);
     if (hadFocus) requestAnimationFrame(() => returnFocus.current?.focus({ preventScroll: true }));
@@ -312,7 +371,7 @@ export function VoiceGuide() {
       setListening(false);
       if (heard.trim()) {
         setDraft("");
-        ask(heard);
+        ask(heard, { typed: true });
       }
     };
     try {
@@ -358,15 +417,17 @@ export function VoiceGuide() {
   const steps = tourSteps().length;
   const status = listening
     ? "Listening"
-    : busy
-      ? "Speaking"
-      : tour
-        ? `Tour · ${tour.step + 1} of ${steps}`
-        : !voiceOk
-          ? "Text only"
-          : !voiceOn
-            ? "Voice off"
-            : "Ready";
+    : thinking
+      ? "Thinking"
+      : busy
+        ? "Speaking"
+        : tour
+          ? `Tour · ${tour.step + 1} of ${steps}`
+          : !voiceOk
+            ? "Text only"
+            : !voiceOn
+              ? "Voice off"
+              : "Ready";
 
   const chips = tour
     ? [
@@ -380,7 +441,7 @@ export function VoiceGuide() {
           primary: false,
         },
       ]
-    : TOPICS.map((t, i) => ({ label: t.label, run: () => ask(t.ask, t.label), primary: i === 0 }));
+    : TOPICS.map((t, i) => ({ label: t.label, run: () => ask(t.ask, { label: t.label }), primary: i === 0 }));
 
   return createPortal(
     <AnimatePresence>
@@ -455,6 +516,18 @@ export function VoiceGuide() {
             {messages.map((m) => (
               <Message key={m.id} m={m} />
             ))}
+            {thinking && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-1 py-1" aria-label="Thinking">
+                {[0, 1, 2].map((i) => (
+                  <motion.span
+                    key={i}
+                    className="h-1.5 w-1.5 rounded-full bg-muted"
+                    animate={{ opacity: [0.25, 1, 0.25] }}
+                    transition={{ duration: 1, repeat: Infinity, delay: i * 0.18 }}
+                  />
+                ))}
+              </motion.div>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-1.5 px-4 pb-3 pt-1">
@@ -479,14 +552,14 @@ export function VoiceGuide() {
               e.preventDefault();
               const q = draft;
               setDraft("");
-              ask(q);
+              ask(q, { typed: true });
             }}
             className="flex items-center gap-2 border-t border-line py-2 pl-4 pr-2"
           >
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder={listening ? "Listening…" : "Ask about his work, skills…"}
+              placeholder={listening ? "Listening…" : ai ? "Ask anything about his work…" : "Ask about his work, skills…"}
               aria-label="Ask the guide a question"
               enterKeyHint="send"
               className="min-w-0 flex-1 bg-transparent py-1.5 text-sm outline-none placeholder:text-muted"
@@ -515,6 +588,12 @@ export function VoiceGuide() {
               <ArrowUp className="h-4 w-4" />
             </button>
           </form>
+          {ai && (
+            <p className="px-4 pb-2.5 text-[10.5px] leading-snug text-muted">
+              Typed and spoken questions go to Google&apos;s Gemini AI, which can make mistakes. Please
+              don&apos;t share personal details.
+            </p>
+          )}
         </motion.div>
       )}
     </AnimatePresence>,

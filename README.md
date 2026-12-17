@@ -54,6 +54,8 @@ In `public/`:
 | `CONTACT_FROM_EMAIL` | Optional | The sender. Needs a domain verified in Resend. Defaults to `Portfolio <onboarding@resend.dev>`. |
 | `NEXT_PUBLIC_SITE_URL` | Optional | Your custom domain, used for link previews, `sitemap.xml` and `robots.txt`. Otherwise Vercel's production URL is used. |
 | `GITHUB_TOKEN` | Optional, recommended | Raises the GitHub panel's API limit. Needs no permissions. |
+| `GEMINI_API_KEY` | Optional | Lets the voice guide answer any typed or spoken question with Google's Gemini AI. A free key; see [Voice guide AI](#voice-guide-ai). |
+| `GEMINI_MODEL` | Optional | The Gemini model. Defaults to `gemini-flash-latest`. |
 
 To test locally, copy `.env.example` to `.env.local` and fill in what you need. `.env.local` is
 git-ignored. Never commit keys.
@@ -76,6 +78,25 @@ Spam protection is built in:
 - a hidden honeypot field;
 - forms submitted less than 3 seconds after the page opened are dropped;
 - each visitor can send 5 messages every 10 minutes.
+
+## Voice guide AI
+
+With `GEMINI_API_KEY` set, the voice guide sends typed and spoken questions to Google's Gemini AI,
+so it can answer questions the script can't ("Has he led a team?", "What did he test at
+Sprouts.ai?"). The AI only sees what the site says about you, from `lib/guide-facts.ts`, and is
+told not to guess beyond it. The tour and the topic buttons still use the script.
+
+1. Open [aistudio.google.com/apikey](https://aistudio.google.com/apikey), sign in with a Google
+   account and choose **Create API key**. Leave billing off: then the free tier can never charge
+   you, and if visitors use up its daily limit, questions just return an error until it resets.
+2. In Vercel, add it as `GEMINI_API_KEY` under **Settings → Environment Variables**, then
+   redeploy.
+
+If the key is missing, the AI is down or the free limit is used up, the guide quietly answers
+from its script instead. Each visitor can ask 20 AI questions every 10 minutes. The chat box
+tells visitors that their typed and spoken questions go to Google's Gemini AI. On the free tier,
+Google may use what's sent to improve its products, so the facts file holds nothing that isn't
+already on the site.
 
 ## Live GitHub panel
 
@@ -143,9 +164,11 @@ the webcam pose tracking counting reps, would show the product far better.
   - It uses the browser's built-in speech, so it's free and needs no API keys. Voices vary by
     browser; where none works, it answers in text only. Visitors can mute it, and the choice is
     remembered.
-  - It answers from a script, not an AI model. The script is in `lib/voice-guide.ts` and is
-    built from `lib/data.ts`. When the resume changes, check the hand-written lines there
-    (`ROLE_NOTES` and the about line).
+  - The tour and the topic buttons follow a script, `lib/voice-guide.ts`, built from
+    `lib/data.ts`. When the resume changes, check the hand-written lines there (`ROLE_NOTES` and
+    the about line).
+  - With a Gemini key, typed and spoken questions are answered by AI instead. See
+    [Voice guide AI](#voice-guide-ai).
 - **Reduced motion** is respected throughout:
   - the orb draws one still frame;
   - video loops and text scrambles are skipped;
@@ -159,6 +182,7 @@ the webcam pose tracking counting reps, would show the product far better.
 | `app/page.tsx` | Home page; loads the GitHub panel's data (hourly) |
 | `app/work/[slug]/` | Case-study pages and their link-preview images |
 | `app/api/contact/route.ts` | Contact form endpoint: validation, spam limits, sending through Resend |
+| `app/api/guide/route.ts` | The voice guide's AI answers, through Gemini's free tier |
 | `app/globals.css` | Colour tokens for both themes, grain, theme-switch reveal, orb fallback |
 | `components/chrome.tsx` | Preloader, custom cursor, scroll progress, nav, theme toggle, interface sounds |
 | `components/command-menu.tsx` | The Ctrl K / ⌘ K command menu |
@@ -167,6 +191,7 @@ the webcam pose tracking counting reps, would show the product far better.
 | `components/voice-guide.tsx` | The voice guide's chat box and the orb's tap target |
 | `lib/voice-guide.ts` | What the voice guide says, and how it reads questions |
 | `lib/speech.ts` | The voice guide's speech (browser speech synthesis) |
+| `lib/guide-facts.ts` | What the voice guide's AI knows: the site's content as plain text |
 | `components/signal-field.tsx` | The animated network behind the hero |
 | `components/projects.tsx` | Featured projects and the "more work" grid |
 | `components/github-pulse.tsx` | The Live from GitHub panel |
