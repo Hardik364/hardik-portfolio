@@ -124,7 +124,7 @@ const help: Reply = {
 };
 
 const whoAmI: Reply = {
-  text: `I'm a voice version of ${profile.first}, built into this portfolio. Everything I say comes from my resume, and I can walk you through it section by section. To reach the real me, use the contact form.`,
+  text: `I'm a voice version of ${profile.first}, built into this portfolio. Everything I say comes from this site, and I can walk you through it section by section. To reach the real me, use the contact form.`,
 };
 
 /** How the guide sums up each role, keyed by company ("where I …"). A role without a note is read from its data. */
@@ -203,7 +203,7 @@ const group = (name: string) => skills.find((s) => s.group === name)?.items ?? [
 
 function skillsReply(): Reply {
   return {
-    text: `I code in ${list(group("Languages").slice(0, 4))}. On the front end I work with ${list(group("Frontend"))}; on the back end, ${list(group("Backend"))}, with ${list(group("Data"))} for data. For AI I use ${list(group("AI / ML"))}, and I test with ${list(group("Testing").slice(0, 2))}.`,
+    text: `I code in ${list(group("Languages").slice(0, 4))}. On the front end I work with ${list(group("Frontend"))}; on the back end, ${list(group("Backend"))}, with ${list(group("Data"))} for data. For AI I build with ${list(group("AI / ML"))}, and I test with ${list(group("Testing").slice(0, 2))}. ${list(group("AI tools"))} help me move faster on code, tests, docs and presentations.`,
     section: "#skills",
   };
 }
@@ -277,6 +277,10 @@ const TECH_ALIASES: Record<string, string[]> = {
   "Tailwind CSS": ["tailwind"],
   "Framer Motion": ["framer"],
   "OpenAI APIs": ["openai", "gpt", "chatgpt"],
+  "Gemini API": ["gemini"],
+  "Claude Code": ["claude"],
+  "GitHub Copilot": ["copilot"],
+  "Microsoft Copilot": ["copilot"],
   "TensorFlow.js": ["tensorflow", "tfjs"],
   "Socket.IO": ["socket", "websocket", "websockets"],
   "REST APIs": ["restapi", "restapis"],
@@ -358,7 +362,7 @@ export function answer(input: string): Intent {
   if (has(/\b(tour|walk me|walk through|show me around|everything|overview|guide me)\b/)) return { kind: "tour" };
   // "Who are you?" gets the about answer; these ask what's talking.
   // "AI" only at the end: "are you an AI engineer?" is about skills.
-  const asksWhat = /\b(are you|is this|am i (talking|speaking) (to|with)) (really |actually )?((the |a )?real|(a )?human|a person|a (ro)?bot|a chatbot|a recording|hardik|(an? )?ai( bot| chatbot| assistant| voice| version)? $)/;
+  const asksWhat = /\b(are you|is this|am i (talking|speaking) (to|with)) (really |actually )?((the |a )?real|(a )?human|a person|a (ro)?bot|a chatbot|a recording|hardik|(an? )?ai( bot| chatbot| assistant| voice| version)? $|(chat ?gpt|claude|gemini|copilot) $)/;
   if (has(/\bwhat are you\b|\breal hardik\b/) || has(asksWhat)) {
     return reply(whoAmI);
   }

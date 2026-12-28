@@ -51,7 +51,7 @@ export function guideFacts() {
     ...services.map((s) => `- ${s.title}: ${s.body}`),
     "",
     "## Skills",
-    ...skills.map((s) => `- ${s.group}: ${s.items.join(", ")}`),
+    ...skills.map((s) => `- ${s.group}: ${s.items.join(", ")}${s.note ? `. ${s.note}` : ""}`),
     "",
     "## Education",
     ...education.map((e) => `- ${e.degree}, ${e.school} (${e.period}, ${e.place})`),

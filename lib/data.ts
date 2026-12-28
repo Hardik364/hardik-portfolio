@@ -203,7 +203,7 @@ export const services = [
   },
   {
     title: "AI integrations",
-    body: "Voice agents, LLM features with OpenAI and LangChain, RAG over your data, and in-browser ML with TensorFlow.js.",
+    body: "Voice agents, LLM features with OpenAI, Gemini and LangChain, RAG over your data, and in-browser ML with TensorFlow.js. The voice guide on this page is one of mine.",
   },
   {
     title: "Testing & QA automation",
@@ -211,19 +211,31 @@ export const services = [
   },
 ];
 
-export const skills = [
+export type SkillGroup = {
+  group: string;
+  items: string[];
+  /** A short line under the items. */
+  note?: string;
+};
+
+export const skills: SkillGroup[] = [
   { group: "Languages", items: ["JavaScript", "TypeScript", "Java", "SQL", "HTML5", "CSS3"] },
   { group: "Frontend", items: ["Next.js", "React", "Tailwind CSS", "Framer Motion"] },
   { group: "Backend", items: ["Node.js", "Express", "REST APIs", "Socket.IO", "WebRTC", "LiveKit"] },
   { group: "Data", items: ["PostgreSQL", "MongoDB", "Redis", "Kafka"] },
-  { group: "AI / ML", items: ["LangChain", "RAG", "OpenAI APIs", "TensorFlow.js"] },
+  { group: "AI / ML", items: ["LangChain", "RAG", "OpenAI APIs", "Gemini API", "TensorFlow.js"] },
+  {
+    group: "AI tools",
+    items: ["Claude Code", "GitHub Copilot", "Microsoft Copilot"],
+    note: "For faster code, tests, docs and presentations.",
+  },
   { group: "Cloud & DevOps", items: ["AWS", "Docker", "GitHub Actions", "Vercel", "Render"] },
   { group: "Testing", items: ["Playwright", "Postman", "API testing", "Regression", "JIRA"] },
 ];
 
 export const marquee = [
   "Next.js", "React", "TypeScript", "Node.js", "WebRTC", "LiveKit", "Socket.IO", "PostgreSQL",
-  "Redis", "Playwright", "TensorFlow.js", "LangChain", "AWS", "Docker", "Rust",
+  "Redis", "Playwright", "TensorFlow.js", "LangChain", "Gemini API", "AWS", "Docker", "Rust",
 ];
 
 export const education = [

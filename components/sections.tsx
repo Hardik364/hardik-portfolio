@@ -305,6 +305,12 @@ export function Services() {
 
 /* ───────────────────────── Skills + education ───────────────────────── */
 
+/** The accent tile takes whatever the skill groups leave of the last row (2 columns, then 4). */
+const LAST_TILE = [
+  ["sm:col-span-2", "sm:col-span-1"][skills.length % 2],
+  ["lg:col-span-4", "lg:col-span-3", "lg:col-span-2", "lg:col-span-1"][skills.length % 4],
+].join(" ");
+
 export function Skills() {
   return (
     <section id="skills" className="relative px-5 py-28 md:px-10 md:py-40">
@@ -342,10 +348,11 @@ export function Skills() {
                   </motion.li>
                 ))}
               </ul>
+              {g.note && <p className="mt-5 text-sm text-muted">{g.note}</p>}
             </motion.div>
           ))}
           <motion.div
-            className="relative flex flex-col justify-between overflow-hidden bg-accent p-7 text-accent-fg"
+            className={`relative flex flex-col justify-between overflow-hidden bg-accent p-7 text-accent-fg ${LAST_TILE}`}
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
